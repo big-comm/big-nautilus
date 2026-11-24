@@ -1208,6 +1208,34 @@ test_add_files (void)
 }
 
 static void
+test_load_empty_dir_after_full (void)
+{
+    g_autoptr (NautilusWindowSlot) slot = NULL;
+    g_autoptr (NautilusFilesView) files_view = create_view_with_slot (NAUTILUS_MODE_BROWSE,
+                                                                      NAUTILUS_VIEW_GRID_ID,
+                                                                      &slot);
+    NautilusViewModel *model = nautilus_files_view_get_private_model (files_view);
+    g_autoptr (GFile) tmp_location = g_file_new_for_path (test_get_tmp_dir ());
+    g_autoptr (GFile) empty_location = g_file_get_child (tmp_location, "full_dir");
+    const guint file_count = 10;
+
+    /* Need to subtract one since it creates an extra directory. */
+    create_multiple_files ("full", file_count - 1);
+
+    nautilus_files_view_set_location (files_view, tmp_location);
+    ITER_CONTEXT_WHILE (nautilus_files_view_get_loading (files_view));
+    g_assert_cmpint (g_list_model_get_n_items (G_LIST_MODEL (model)), ==, file_count);
+
+    nautilus_files_view_set_location (files_view, empty_location);
+    ITER_CONTEXT_WHILE (nautilus_files_view_get_loading (files_view));
+    g_assert_true (g_file_equal (empty_location,
+                                 nautilus_files_view_get_location (files_view)));
+    g_assert_cmpint (g_list_model_get_n_items (G_LIST_MODEL (model)), ==, 0);
+
+    test_clear_tmp_dir ();
+}
+
+static void
 test_load_dir (void)
 {
     g_autoptr (NautilusWindowSlot) slot = NULL;
@@ -1292,6 +1320,8 @@ main (int   argc,
 
     g_test_add_func ("/view/load_dir",
                      test_load_dir);
+    g_test_add_func ("/view/load_dir/empty_after_full",
+                     test_load_empty_dir_after_full);
     g_test_add_func ("/view/add_files",
                      test_add_files);
     g_test_add_func ("/view/remove_files",

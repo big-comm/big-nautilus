@@ -4298,6 +4298,9 @@ process_pending_files (NautilusFilesView *self)
 
     if (files_added == NULL && files_changed == NULL)
     {
+        /* An empty folder brings nothing to take the place of the old contents. */
+        nautilus_view_model_finish_removal (self->model);
+
         return;
     }
 
