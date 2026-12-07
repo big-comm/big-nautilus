@@ -1,0 +1,166 @@
+# Folder sharing -- sv
+# Machine-assisted translation, not reviewed by a native speaker.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-sharing\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Translators: %s is a folder's path.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid ""
+"%s lets only you in, so nobody on the network can reach this folder. Allow "
+"others to enter it in that folder's Properties."
+msgstr ""
+"%s släpper bara in dig, så ingen i nätverket kan nå den här mappen. Låt "
+"andra gå in i den under den mappens Egenskaper."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions let only you open it, so nobody on the network "
+"will be able to. Allow others to read it in the folder's Properties, under "
+"Permissions."
+msgstr ""
+"Mappens egna rättigheter låter bara dig öppna den, så ingen i nätverket "
+"kommer att kunna det. Låt andra läsa den under mappens Egenskaper, under "
+"Rättigheter."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions allow others to read only: files will open over"
+" the network and refuse to save."
+msgstr ""
+"Mappens egna rättigheter låter andra bara läsa: filer öppnas över nätverket "
+"men kan inte sparas."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A shared folder needs a name"
+msgstr "En delad mapp behöver ett namn"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"That name cannot be used on a network. Letters, numbers and spaces work."
+msgstr ""
+"Det namnet kan inte användas i ett nätverk. Bokstäver, siffror och "
+"mellanslag fungerar."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Something is already shared under that name"
+msgstr "Något delas redan under det namnet"
+
+#. Translators: %s is why Samba is not running, in Samba's or systemd's words.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "This folder is shared, but file sharing is off: %s"
+msgstr "Den här mappen är delad, men fildelning är av: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is shared on the network."
+msgstr "Den här mappen är delad i nätverket."
+
+#. Translators: %s is Samba's own explanation, in English.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "Samba refused: %s"
+msgstr "Samba vägrade: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Starting file sharing…"
+msgstr "Startar fildelning…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is no longer shared."
+msgstr "Den här mappen är inte längre delad."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Copy Address"
+msgstr "Kopiera adress"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"Your account needs to be in the sambashare group. Log in again after adding "
+"it."
+msgstr ""
+"Ditt konto måste vara med i gruppen sambashare. Logga in igen när det är "
+"tillagt."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgstr ""
+"Samba är inte inställt för att dela mappar. Installera manjaro-settings-"
+"samba."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Sharing is not available on this computer"
+msgstr "Delning är inte tillgänglig på den här datorn"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share This Folder"
+msgstr "Dela den här mappen"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Name on the Network"
+msgstr "Namn i nätverket"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Others to Change Files"
+msgstr "Låt andra ändra filer"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Guests"
+msgstr "Tillåt gäster"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Without an account on this computer"
+msgstr "Utan ett konto på den här datorn"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Apply"
+msgstr "Verkställ"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share on the Network"
+msgstr "Dela i nätverket"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"People on the same network can open this folder from their file manager."
+msgstr ""
+"Personer i samma nätverk kan öppna den här mappen från sin filhanterare."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Asking Samba…"
+msgstr "Frågar Samba…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address on the Network"
+msgstr "Adress i nätverket"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Type it in another computer's file manager."
+msgstr "Skriv in den i filhanteraren på en annan dator."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address"
+msgstr "Adress"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address for Windows"
+msgstr "Adress för Windows"
+
+#: extensions/sharing/nautilus-sharing-module.c
+msgid "Share on the Network…"
+msgstr "Dela i nätverket…"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba is not running"
+msgstr "Samba körs inte"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba did not start"
+msgstr "Samba startade inte"

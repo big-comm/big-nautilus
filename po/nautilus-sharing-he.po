@@ -1,0 +1,158 @@
+# Folder sharing -- he
+# Machine-assisted translation, not reviewed by a native speaker.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-sharing\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Translators: %s is a folder's path.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid ""
+"%s lets only you in, so nobody on the network can reach this folder. Allow "
+"others to enter it in that folder's Properties."
+msgstr ""
+"%s מאפשרת כניסה רק לך, כך שאף אחד ברשת לא יכול להגיע לתיקייה הזו. יש לאפשר "
+"לאחרים להיכנס אליה במאפיינים של אותה תיקייה."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions let only you open it, so nobody on the network "
+"will be able to. Allow others to read it in the folder's Properties, under "
+"Permissions."
+msgstr ""
+"ההרשאות של התיקייה עצמה מאפשרות רק לך לפתוח אותה, כך שאף אחד ברשת לא יוכל. "
+"יש לאפשר לאחרים לקרוא אותה במאפייני התיקייה, תחת הרשאות."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions allow others to read only: files will open over"
+" the network and refuse to save."
+msgstr ""
+"ההרשאות של התיקייה עצמה מאפשרות לאחרים רק קריאה: קבצים ייפתחו דרך הרשת אך לא"
+" יישמרו."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A shared folder needs a name"
+msgstr "תיקייה משותפת צריכה שם"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"That name cannot be used on a network. Letters, numbers and spaces work."
+msgstr "אי אפשר להשתמש בשם הזה ברשת. אותיות, ספרות ורווחים מתאימים."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Something is already shared under that name"
+msgstr "משהו כבר משותף בשם הזה"
+
+#. Translators: %s is why Samba is not running, in Samba's or systemd's words.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "This folder is shared, but file sharing is off: %s"
+msgstr "התיקייה הזו משותפת, אבל שיתוף הקבצים כבוי: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is shared on the network."
+msgstr "התיקייה הזו משותפת ברשת."
+
+#. Translators: %s is Samba's own explanation, in English.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "Samba refused: %s"
+msgstr "Samba סירב: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Starting file sharing…"
+msgstr "מפעיל את שיתוף הקבצים…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is no longer shared."
+msgstr "התיקייה הזו כבר לא משותפת."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Copy Address"
+msgstr "העתקת הכתובת"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"Your account needs to be in the sambashare group. Log in again after adding "
+"it."
+msgstr "החשבון שלך צריך להיות בקבוצה sambashare. יש להתחבר מחדש אחרי ההוספה."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgstr "Samba לא מוגדר לשיתוף תיקיות. יש להתקין את manjaro-settings-samba."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Sharing is not available on this computer"
+msgstr "שיתוף אינו זמין במחשב הזה"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share This Folder"
+msgstr "שיתוף התיקייה הזו"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Name on the Network"
+msgstr "שם ברשת"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Others to Change Files"
+msgstr "לאפשר לאחרים לשנות קבצים"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Guests"
+msgstr "לאפשר אורחים"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Without an account on this computer"
+msgstr "בלי חשבון במחשב הזה"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Apply"
+msgstr "החלה"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share on the Network"
+msgstr "שיתוף ברשת"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"People on the same network can open this folder from their file manager."
+msgstr "אנשים באותה רשת יכולים לפתוח את התיקייה הזו ממנהל הקבצים שלהם."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Asking Samba…"
+msgstr "פונה אל Samba…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address on the Network"
+msgstr "כתובת ברשת"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Type it in another computer's file manager."
+msgstr "יש להקליד אותה במנהל הקבצים של מחשב אחר."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address"
+msgstr "כתובת"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address for Windows"
+msgstr "כתובת עבור Windows"
+
+#: extensions/sharing/nautilus-sharing-module.c
+msgid "Share on the Network…"
+msgstr "שיתוף ברשת…"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba is not running"
+msgstr "Samba לא פועל"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba did not start"
+msgstr "Samba לא הופעל"

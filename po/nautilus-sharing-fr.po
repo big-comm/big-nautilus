@@ -1,0 +1,169 @@
+# Folder sharing -- fr
+# Machine-assisted translation, not reviewed by a native speaker.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-sharing\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Translators: %s is a folder's path.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid ""
+"%s lets only you in, so nobody on the network can reach this folder. Allow "
+"others to enter it in that folder's Properties."
+msgstr ""
+"%s ne laisse entrer que vous, donc personne sur le réseau ne peut atteindre "
+"ce dossier. Autorisez les autres à y entrer dans les Propriétés de ce "
+"dossier-là."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions let only you open it, so nobody on the network "
+"will be able to. Allow others to read it in the folder's Properties, under "
+"Permissions."
+msgstr ""
+"Les permissions du dossier ne permettent qu’à vous de l’ouvrir, donc "
+"personne sur le réseau ne le pourra. Autorisez les autres à le lire dans les"
+" Propriétés du dossier, sous Permissions."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions allow others to read only: files will open over"
+" the network and refuse to save."
+msgstr ""
+"Les permissions du dossier ne permettent aux autres que la lecture : les "
+"fichiers s’ouvriront par le réseau mais ne pourront pas être enregistrés."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A shared folder needs a name"
+msgstr "Un dossier partagé a besoin d’un nom"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"That name cannot be used on a network. Letters, numbers and spaces work."
+msgstr ""
+"Ce nom ne peut pas être utilisé sur un réseau. Les lettres, les chiffres et "
+"les espaces conviennent."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Something is already shared under that name"
+msgstr "Quelque chose est déjà partagé sous ce nom"
+
+#. Translators: %s is why Samba is not running, in Samba's or systemd's words.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "This folder is shared, but file sharing is off: %s"
+msgstr ""
+"Ce dossier est partagé, mais le partage de fichiers est désactivé : %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is shared on the network."
+msgstr "Ce dossier est partagé sur le réseau."
+
+#. Translators: %s is Samba's own explanation, in English.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "Samba refused: %s"
+msgstr "Samba a refusé : %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Starting file sharing…"
+msgstr "Démarrage du partage de fichiers…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is no longer shared."
+msgstr "Ce dossier n’est plus partagé."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Copy Address"
+msgstr "Copier l’adresse"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"Your account needs to be in the sambashare group. Log in again after adding "
+"it."
+msgstr ""
+"Votre compte doit faire partie du groupe sambashare. Reconnectez-vous après "
+"l’avoir ajouté."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgstr ""
+"Samba n’est pas configuré pour partager des dossiers. Installez manjaro-"
+"settings-samba."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Sharing is not available on this computer"
+msgstr "Le partage n’est pas disponible sur cet ordinateur"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share This Folder"
+msgstr "Partager ce dossier"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Name on the Network"
+msgstr "Nom sur le réseau"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Others to Change Files"
+msgstr "Autoriser les autres à modifier les fichiers"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Guests"
+msgstr "Autoriser les invités"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Without an account on this computer"
+msgstr "Sans compte sur cet ordinateur"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Apply"
+msgstr "Appliquer"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share on the Network"
+msgstr "Partager sur le réseau"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"People on the same network can open this folder from their file manager."
+msgstr ""
+"Les personnes du même réseau peuvent ouvrir ce dossier depuis leur "
+"gestionnaire de fichiers."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Asking Samba…"
+msgstr "Interrogation de Samba…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address on the Network"
+msgstr "Adresse sur le réseau"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Type it in another computer's file manager."
+msgstr "Saisissez-la dans le gestionnaire de fichiers d’un autre ordinateur."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address"
+msgstr "Adresse"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address for Windows"
+msgstr "Adresse pour Windows"
+
+#: extensions/sharing/nautilus-sharing-module.c
+msgid "Share on the Network…"
+msgstr "Partager sur le réseau…"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba is not running"
+msgstr "Samba n’est pas lancé"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba did not start"
+msgstr "Samba n’a pas démarré"

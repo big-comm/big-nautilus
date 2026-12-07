@@ -26,6 +26,7 @@ tests = {
   'test-tag-colors': {},
   'test-tag-directory': {},
   'test-terminal-utils': {},
+  'test-usershares': {},
 }
 
 foreach test_name, extra_args : tests

@@ -1,0 +1,156 @@
+# Folder sharing -- ko
+# Machine-assisted translation, not reviewed by a native speaker.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-sharing\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Translators: %s is a folder's path.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid ""
+"%s lets only you in, so nobody on the network can reach this folder. Allow "
+"others to enter it in that folder's Properties."
+msgstr ""
+"%s 폴더는 사용자 본인만 들어갈 수 있어서, 네트워크의 누구도 이 폴더에 접근할 수 없습니다. 그 폴더의 속성에서 다른 사람이 들어갈 "
+"수 있도록 허용하십시오."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions let only you open it, so nobody on the network "
+"will be able to. Allow others to read it in the folder's Properties, under "
+"Permissions."
+msgstr ""
+"폴더 자체의 권한상 본인만 열 수 있어서, 네트워크의 누구도 열 수 없습니다. 폴더의 속성에서 권한 항목으로 가서 다른 사람이 읽을 수 "
+"있도록 허용하십시오."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions allow others to read only: files will open over"
+" the network and refuse to save."
+msgstr "폴더 자체의 권한상 다른 사람은 읽기만 할 수 있습니다. 파일은 네트워크로 열리지만 저장되지 않습니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A shared folder needs a name"
+msgstr "공유 폴더에는 이름이 필요합니다"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"That name cannot be used on a network. Letters, numbers and spaces work."
+msgstr "이 이름은 네트워크에서 사용할 수 없습니다. 문자, 숫자, 공백은 사용할 수 있습니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Something is already shared under that name"
+msgstr "이 이름으로 이미 공유된 것이 있습니다"
+
+#. Translators: %s is why Samba is not running, in Samba's or systemd's words.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "This folder is shared, but file sharing is off: %s"
+msgstr "이 폴더는 공유되었지만 파일 공유가 꺼져 있습니다: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is shared on the network."
+msgstr "이 폴더는 네트워크에 공유되었습니다."
+
+#. Translators: %s is Samba's own explanation, in English.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "Samba refused: %s"
+msgstr "Samba가 거부했습니다: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Starting file sharing…"
+msgstr "파일 공유를 시작하는 중…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is no longer shared."
+msgstr "이 폴더는 더 이상 공유되지 않습니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Copy Address"
+msgstr "주소 복사"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"Your account needs to be in the sambashare group. Log in again after adding "
+"it."
+msgstr "계정이 sambashare 그룹에 속해야 합니다. 추가한 뒤 다시 로그인하십시오."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgstr "Samba가 폴더 공유용으로 설정되지 않았습니다. manjaro-settings-samba를 설치하십시오."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Sharing is not available on this computer"
+msgstr "이 컴퓨터에서는 공유를 사용할 수 없습니다"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share This Folder"
+msgstr "이 폴더 공유"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Name on the Network"
+msgstr "네트워크상의 이름"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Others to Change Files"
+msgstr "다른 사람이 파일을 변경하도록 허용"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Guests"
+msgstr "손님 허용"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Without an account on this computer"
+msgstr "이 컴퓨터에 계정이 없어도"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Apply"
+msgstr "적용"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share on the Network"
+msgstr "네트워크에 공유"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"People on the same network can open this folder from their file manager."
+msgstr "같은 네트워크의 사람들이 자신의 파일 관리자에서 이 폴더를 열 수 있습니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Asking Samba…"
+msgstr "Samba에 묻는 중…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address on the Network"
+msgstr "네트워크상의 주소"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Type it in another computer's file manager."
+msgstr "다른 컴퓨터의 파일 관리자에 입력하십시오."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address"
+msgstr "주소"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address for Windows"
+msgstr "Windows용 주소"
+
+#: extensions/sharing/nautilus-sharing-module.c
+msgid "Share on the Network…"
+msgstr "네트워크에 공유…"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba is not running"
+msgstr "Samba가 실행 중이 아닙니다"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba did not start"
+msgstr "Samba가 시작되지 않았습니다"

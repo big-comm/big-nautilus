@@ -142,6 +142,20 @@ those numbers come from.
 The daemon is entirely optional. When it is not running, search falls back to
 the engines GNOME Files ships with, and nothing changes.
 
+### Sharing folders on the network
+
+**Share on the Network…** in a folder's context menu shares it through
+Samba's user shares (`net usershare`), as `nautilus-share` did: a name on the
+network, whether others may change files, and whether guests without an
+account may open it. Shared folders wear the shared emblem, and the dialog
+shows the `smb://` and Windows addresses to open the folder from.
+
+Samba need not run until something is shared. When a share is saved and
+`smb.service` has not started within two seconds (a path unit watching the
+shares may start it), big-nautilus asks systemd to start it, and polkit asks
+for the administrator's password. Sharing needs `manjaro-settings-samba`, which
+sets up Samba's user shares, and an account in the `sambashare` group.
+
 ---
 
 ## Installing
@@ -154,7 +168,8 @@ sudo pacman -S big-nautilus
 
 It `provides` and `replaces` `nautilus`, so it takes the place of the stock
 file manager. If you are coming from the older `nautilus-with-terminal`
-package, it is replaced in place.
+package, it is replaced in place, and so is `nautilus-share`, whose sharing
+big-nautilus does itself.
 
 ### Building from source
 
@@ -249,10 +264,10 @@ upstream GNOME Files conventions: C11, GNOME coding style, and commit
 messages that explain *why* a change was made rather than restating the
 diff.
 
-Translations for the fork's own strings live in two gettext domains of their
-own, `nautilus-terminal` and `nautilus-tags`, kept separate from the
-upstream catalogue so that merging a new GNOME release cannot overwrite
-them. Both currently cover 33 languages.
+Translations for the fork's own strings live in gettext domains of their
+own, `nautilus-terminal`, `nautilus-tags` and `nautilus-sharing`, kept separate
+from the upstream catalogue so that merging a new GNOME release cannot
+overwrite them. Each covers 33 languages.
 
 Run the test suite before sending a change:
 

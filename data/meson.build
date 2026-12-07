@@ -111,6 +111,7 @@ install_data(
 # Nautilus release cannot overwrite them. Each domain's catalogs are named
 # with its prefix and the language.
 fork_domains = {
+  'nautilus-sharing': 'nautilus-sharing-',
   'nautilus-tags': 'nautilus-tags-',
   'nautilus-terminal': 'big-nautilus-terminal-',
 }
