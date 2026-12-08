@@ -20,6 +20,10 @@
 /* Samba's MAX_USERSHARE_FILE_SIZE: smbd ignores a larger share file. */
 #define USERSHARE_FILE_MAX 10240
 #define NET_COMMAND "/usr/bin/net"
+#define PKEXEC_COMMAND "/usr/bin/pkexec"
+/* Sets or reports the Samba password of the account that runs it through
+ * pkexec, and no other (biglinux-improve-compatibility). */
+#define PASSWORD_HELPER "/usr/lib/biglinux-improve-compatibility/samba-password"
 #define SAMBA_UNIT "smb.service"
 
 /* Everyone, by its well-known SID: net turns a name such as "Everyone" into a
@@ -495,42 +499,68 @@ nautilus_usershares_is_empty (NautilusUsershares *self)
 }
 
 static void
-on_net_finished (GObject      *source_object,
-                 GAsyncResult *result,
-                 gpointer      user_data)
+on_command_finished (GObject      *source_object,
+                     GAsyncResult *result,
+                     gpointer      user_data)
 {
     GSubprocess *process = G_SUBPROCESS (source_object);
     g_autoptr (GTask) task = user_data;
     g_autoptr (GError) error = NULL;
     g_autofree char *output = NULL;
+    g_autofree char *complaint = NULL;
 
-    if (!g_subprocess_communicate_utf8_finish (process, result, &output, NULL, &error))
+    if (!g_subprocess_communicate_utf8_finish (process, result, &output, &complaint, &error))
     {
         g_task_return_error (task, g_steal_pointer (&error));
     }
-    else if (!g_subprocess_get_successful (process))
+    else if (g_subprocess_get_successful (process))
     {
-        g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED,
-                                 "%s", g_strstrip (output));
+        g_task_return_pointer (task, g_strstrip (g_steal_pointer (&output)), g_free);
+    }
+    /* pkexec's statuses for an authentication dismissed or refused. */
+    else if (g_subprocess_get_if_exited (process) &&
+             (g_subprocess_get_exit_status (process) == 126 ||
+              g_subprocess_get_exit_status (process) == 127))
+    {
+        g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED,
+                                 "%s", g_strstrip (complaint));
+    }
+    else if (g_strstrip (complaint)[0] != '\0')
+    {
+        g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED, "%s", complaint);
+    }
+    else if (g_strstrip (output)[0] != '\0')
+    {
+        g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED, "%s", output);
     }
     else
     {
-        g_task_return_boolean (task, TRUE);
+        g_autoptr (GError) status = NULL;
+
+        g_spawn_check_wait_status (g_subprocess_get_status (process), &status);
+        g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED, "%s", status->message);
     }
 }
 
-/* Runs net with @arguments; a refusal fails with net's own explanation. */
+/* Runs @arguments with @input on its standard input, if any; the task gives
+ * its standard output, and a refusal fails with the command's own
+ * explanation, from its standard error first. */
 static void
-run_net (const char * const  *arguments,
-         GAsyncReadyCallback  callback,
-         gpointer             user_data)
+run_command (const char * const  *arguments,
+             const char          *input,
+             GAsyncReadyCallback  callback,
+             gpointer             user_data)
 {
     g_autoptr (GTask) task = g_task_new (NULL, NULL, callback, user_data);
     g_autoptr (GError) error = NULL;
-    g_autoptr (GSubprocess) process = g_subprocess_newv (arguments,
-                                                         G_SUBPROCESS_FLAGS_STDOUT_PIPE |
-                                                         G_SUBPROCESS_FLAGS_STDERR_MERGE,
-                                                         &error);
+    GSubprocessFlags flags = G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE;
+    g_autoptr (GSubprocess) process = NULL;
+
+    if (input != NULL)
+    {
+        flags |= G_SUBPROCESS_FLAGS_STDIN_PIPE;
+    }
+    process = g_subprocess_newv (arguments, flags, &error);
 
     if (process == NULL)
     {
@@ -538,7 +568,7 @@ run_net (const char * const  *arguments,
         return;
     }
 
-    g_subprocess_communicate_utf8_async (process, NULL, NULL, on_net_finished,
+    g_subprocess_communicate_utf8_async (process, input, NULL, on_command_finished,
                                          g_steal_pointer (&task));
 }
 
@@ -550,7 +580,7 @@ remove_share (const char          *name,
     /* "--" ends net's options: a share name may start with "-". */
     const char *arguments[] = { NET_COMMAND, "usershare", "delete", "--", name, NULL };
 
-    run_net (arguments, callback, user_data);
+    run_command (arguments, NULL, callback, user_data);
 }
 
 static void
@@ -560,8 +590,9 @@ on_net_step_done (GObject      *source_object,
 {
     g_autoptr (GTask) task = user_data;
     g_autoptr (GError) error = NULL;
+    g_autofree char *output = g_task_propagate_pointer (G_TASK (result), &error);
 
-    if (!g_task_propagate_boolean (G_TASK (result), &error))
+    if (output == NULL)
     {
         g_task_return_error (task, g_steal_pointer (&error));
     }
@@ -580,10 +611,11 @@ on_share_added (GObject      *source_object,
     g_autoptr (GError) error = NULL;
     const char *old_name = g_object_get_data (G_OBJECT (task), "old-name");
     const char *new_name = g_object_get_data (G_OBJECT (task), "new-name");
+    g_autofree char *output = g_task_propagate_pointer (G_TASK (result), &error);
     g_autofree char *old_lower = NULL;
     g_autofree char *new_lower = NULL;
 
-    if (!g_task_propagate_boolean (G_TASK (result), &error))
+    if (output == NULL)
     {
         g_task_return_error (task, g_steal_pointer (&error));
         return;
@@ -625,10 +657,12 @@ nautilus_usershares_apply_async (const char              *old_name,
         return;
     }
 
-    /* Everyone reads, or changes, what the share allows; the owner, by the
-     * SID Samba gives each Unix account, always changes it. */
-    acl = g_strdup_printf (EVERYONE_SID ":%c,S-1-22-1-%u:F",
-                           wanted->writable ? 'F' : 'R', (guint) getuid ());
+    /* Everyone, and the owner by the SID Samba gives each Unix account, reads
+     * or changes what the share allows: a share that is not public is opened
+     * with the owner's account, so the owner's grant is everyone's too. */
+    acl = g_strdup_printf (EVERYONE_SID ":%c,S-1-22-1-%u:%c",
+                           wanted->writable ? 'F' : 'R', (guint) getuid (),
+                           wanted->writable ? 'F' : 'R');
 
     const char *arguments[] =
     {
@@ -640,7 +674,7 @@ nautilus_usershares_apply_async (const char              *old_name,
 
     g_object_set_data_full (G_OBJECT (task), "old-name", g_strdup (old_name), g_free);
     g_object_set_data_full (G_OBJECT (task), "new-name", g_strdup (wanted->name), g_free);
-    run_net (arguments, on_share_added, g_steal_pointer (&task));
+    run_command (arguments, NULL, on_share_added, g_steal_pointer (&task));
 }
 
 gboolean
@@ -648,6 +682,79 @@ nautilus_usershares_apply_finish (GAsyncResult  *result,
                                   GError       **error)
 {
     return g_task_propagate_boolean (G_TASK (result), error);
+}
+
+/**
+ * nautilus_usershares_password_status_async:
+ *
+ * Asks whether this account has a Samba password, which opens its shares
+ * that are not public. polkit lets an active session ask without a prompt.
+ */
+void
+nautilus_usershares_password_status_async (GAsyncReadyCallback callback,
+                                           gpointer            user_data)
+{
+    const char *arguments[] = { PKEXEC_COMMAND, PASSWORD_HELPER, "status", NULL };
+
+    run_command (arguments, NULL, callback, user_data);
+}
+
+/* Sets @set from the helper's "set" or "unset". */
+gboolean
+nautilus_usershares_password_status_finish (GAsyncResult  *result,
+                                            gboolean      *set,
+                                            GError       **error)
+{
+    g_autofree char *output = g_task_propagate_pointer (G_TASK (result), error);
+
+    if (output == NULL)
+    {
+        return FALSE;
+    }
+    if (!g_str_equal (output, "set") && !g_str_equal (output, "unset"))
+    {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA,
+                     "%s: %s", PASSWORD_HELPER, output);
+        return FALSE;
+    }
+
+    *set = g_str_equal (output, "set");
+    return TRUE;
+}
+
+/**
+ * nautilus_usershares_set_password_async:
+ *
+ * Gives this account @password as its Samba password, read by the helper from
+ * standard input; polkit asks for the administrator's password.
+ */
+void
+nautilus_usershares_set_password_async (const char          *password,
+                                        GAsyncReadyCallback  callback,
+                                        gpointer             user_data)
+{
+    const char *arguments[] = { PKEXEC_COMMAND, PASSWORD_HELPER, "set", NULL };
+    g_autofree char *line = NULL;
+
+    if (!g_file_test (PASSWORD_HELPER, G_FILE_TEST_IS_EXECUTABLE))
+    {
+        g_task_report_new_error (NULL, callback, user_data, nautilus_usershares_set_password_async,
+                                 G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "%s", PASSWORD_HELPER);
+        return;
+    }
+    line = g_strconcat (password, "\n", NULL);
+    run_command (arguments, line, callback, user_data);
+}
+
+/* Fails with G_IO_ERROR_NOT_FOUND without the helper, and with
+ * G_IO_ERROR_PERMISSION_DENIED when polkit did not authorize it. */
+gboolean
+nautilus_usershares_set_password_finish (GAsyncResult  *result,
+                                         GError       **error)
+{
+    g_autofree char *output = g_task_propagate_pointer (G_TASK (result), error);
+
+    return output != NULL;
 }
 
 typedef struct

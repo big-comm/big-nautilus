@@ -40,6 +40,19 @@ msgstr ""
 "fichiers s’ouvriront par le réseau mais ne pourront pas être enregistrés."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Le mot de passe est trop long"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Un mot de passe ne peut pas contenir de saut de ligne"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr ""
+"Choisissez un mot de passe, sinon personne ne pourra ouvrir ce dossier."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "Un dossier partagé a besoin d’un nom"
 
@@ -80,6 +93,30 @@ msgid "This folder is no longer shared."
 msgstr "Ce dossier n’est plus partagé."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+"Le mot de passe n’a pas été défini : le mot de passe administrateur n’a pas "
+"été saisi."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Cet ordinateur ne peut pas définir de mot de passe pour les dossiers "
+"partagés. Mettez à jour biglinux-improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Le mot de passe n’a pas été défini : %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Mot de passe défini"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Copier l’adresse"
 
@@ -114,12 +151,31 @@ msgid "Allow Others to Change Files"
 msgstr "Autoriser les autres à modifier les fichiers"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Autoriser les invités"
+msgid "Public Access on the Network"
+msgstr "Accès public sur le réseau"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Sans compte sur cet ordinateur"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr ""
+"Toute personne connectée au même réseau peut l’ouvrir, sans mot de passe"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Mot de passe pour ouvrir depuis le réseau"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Ce dossier s’ouvre avec le nom d’utilisateur %s et ce mot de passe."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Modifier…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Mot de passe"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

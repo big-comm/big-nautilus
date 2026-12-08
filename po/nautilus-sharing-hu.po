@@ -39,6 +39,18 @@ msgstr ""
 "megnyílnak a hálózaton át, de nem menthetők."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "A jelszó túl hosszú"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "A jelszó nem tartalmazhat sortörést"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Válasszon jelszót, különben senki sem tudja megnyitni ezt a mappát."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "A megosztott mappának nevet kell adni"
 
@@ -77,6 +89,29 @@ msgid "This folder is no longer shared."
 msgstr "Ez a mappa már nincs megosztva."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+"A jelszó nem lett beállítva: a rendszergazdai jelszó nem lett megadva."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Ez a számítógép nem tud jelszót beállítani a megosztott mappákhoz. Frissítse"
+" a biglinux-improve-compatibility csomagot."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "A jelszó nem lett beállítva: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Jelszó beállítva"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Cím másolása"
 
@@ -111,12 +146,31 @@ msgid "Allow Others to Change Files"
 msgstr "Mások módosíthatják a fájlokat"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Vendégek engedélyezése"
+msgid "Public Access on the Network"
+msgstr "Nyilvános hozzáférés a hálózaton"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Fiók nélkül ezen a számítógépen"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr ""
+"Bárki, aki ugyanahhoz a hálózathoz csatlakozik, jelszó nélkül megnyithatja"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Jelszó a hálózatról való megnyitáshoz"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "A mappa a(z) %s felhasználónévvel és ezzel a jelszóval nyitható meg."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Módosítás…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Jelszó"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

@@ -40,6 +40,20 @@ msgstr ""
 "τα αρχεία θα ανοίγουν μέσω δικτύου, αλλά δεν θα αποθηκεύονται."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Ο κωδικός πρόσβασης είναι πολύ μεγάλος"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Ο κωδικός πρόσβασης δεν μπορεί να περιέχει αλλαγές γραμμής"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr ""
+"Επιλέξτε κωδικό πρόσβασης, αλλιώς κανείς δεν θα μπορεί να ανοίξει αυτόν τον "
+"φάκελο."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "Ένας κοινόχρηστος φάκελος χρειάζεται όνομα"
 
@@ -81,6 +95,30 @@ msgid "This folder is no longer shared."
 msgstr "Αυτός ο φάκελος δεν είναι πια κοινόχρηστος."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+"Ο κωδικός πρόσβασης δεν ορίστηκε: δεν δόθηκε ο κωδικός πρόσβασης "
+"διαχειριστή."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Αυτός ο υπολογιστής δεν μπορεί να ορίσει κωδικό πρόσβασης για κοινόχρηστους "
+"φακέλους. Ενημερώστε το biglinux-improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Ο κωδικός πρόσβασης δεν ορίστηκε: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Ο κωδικός πρόσβασης ορίστηκε"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Αντιγραφή διεύθυνσης"
 
@@ -115,12 +153,33 @@ msgid "Allow Others to Change Files"
 msgstr "Να μπορούν άλλοι να αλλάζουν αρχεία"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Να επιτρέπονται επισκέπτες"
+msgid "Public Access on the Network"
+msgstr "Δημόσια πρόσβαση στο δίκτυο"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Χωρίς λογαριασμό σε αυτόν τον υπολογιστή"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr ""
+"Οποιοσδήποτε συνδέεται στο ίδιο δίκτυο μπορεί να τον ανοίξει, χωρίς κωδικό "
+"πρόσβασης"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Κωδικός πρόσβασης για άνοιγμα από το δίκτυο"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr ""
+"Ο φάκελος ανοίγει με το όνομα χρήστη %s και αυτόν τον κωδικό πρόσβασης."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Αλλαγή…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Κωδικός πρόσβασης"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

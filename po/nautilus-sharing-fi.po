@@ -39,6 +39,18 @@ msgstr ""
 "verkon yli, mutta niitä ei voi tallentaa."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Salasana on liian pitkä"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Salasanassa ei voi olla rivinvaihtoja"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Valitse salasana, muuten kukaan ei voi avata tätä kansiota."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "Jaettu kansio tarvitsee nimen"
 
@@ -78,6 +90,28 @@ msgid "This folder is no longer shared."
 msgstr "Tämä kansio ei ole enää jaettu."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr "Salasanaa ei asetettu: ylläpitäjän salasanaa ei annettu."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Tämä tietokone ei voi asettaa salasanaa jaetuille kansioille. Päivitä "
+"biglinux-improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Salasanaa ei asetettu: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Salasana asetettu"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Kopioi osoite"
 
@@ -111,12 +145,30 @@ msgid "Allow Others to Change Files"
 msgstr "Salli muiden muuttaa tiedostoja"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Salli vieraat"
+msgid "Public Access on the Network"
+msgstr "Julkinen pääsy verkossa"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Ilman tiliä tällä tietokoneella"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "Kuka tahansa samassa verkossa voi avata sen ilman salasanaa"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Salasana verkosta avaamiseen"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Kansio avataan käyttäjänimellä %s ja tällä salasanalla."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Vaihda…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Salasana"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

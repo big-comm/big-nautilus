@@ -146,9 +146,13 @@ the engines GNOME Files ships with, and nothing changes.
 
 **Share on the Network…** in a folder's context menu shares it through
 Samba's user shares (`net usershare`), as `nautilus-share` did: a name on the
-network, whether others may change files, and whether guests without an
-account may open it. Shared folders wear the shared emblem, and the dialog
-shows the `smb://` and Windows addresses to open the folder from.
+network, whether others may change files, and whether anyone on the network
+may open it without a password. A folder that is not public opens with this
+account's user name and its Samba password, which the dialog asks for when the
+account has none yet and sets through
+`/usr/lib/biglinux-improve-compatibility/samba-password`. Shared folders wear
+the shared emblem, and the dialog shows the `smb://` and Windows addresses to
+open the folder from.
 
 Samba need not run until something is shared. When a share is saved and
 `smb.service` has not started within two seconds (a path unit watching the

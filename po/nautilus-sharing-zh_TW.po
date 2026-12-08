@@ -32,6 +32,18 @@ msgid ""
 msgstr "此資料夾本身的權限只允許其他人讀取：檔案可以透過網路開啟，但無法儲存。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "密碼太長"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "密碼不能包含換行字元"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "請設定密碼，否則沒有人能開啟此資料夾。"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "分享的資料夾需要名稱"
 
@@ -69,6 +81,26 @@ msgid "This folder is no longer shared."
 msgstr "此資料夾已不再分享。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr "無法設定密碼：未輸入管理員密碼。"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr "此電腦無法為分享資料夾設定密碼。請更新 biglinux-improve-compatibility。"
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "無法設定密碼：%s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "已設定密碼"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "複製位址"
 
@@ -99,12 +131,30 @@ msgid "Allow Others to Change Files"
 msgstr "允許其他人變更檔案"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "允許訪客"
+msgid "Public Access on the Network"
+msgstr "網路公開存取"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "不需要此電腦的帳號"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "連線到同一網路的任何人都能開啟，不需密碼"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "從網路開啟的密碼"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "使用使用者名稱 %s 和此密碼開啟此資料夾。"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "變更…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "密碼"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

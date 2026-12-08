@@ -50,6 +50,17 @@ void     nautilus_usershares_apply_async  (const char              *old_name,
 gboolean nautilus_usershares_apply_finish (GAsyncResult  *result,
                                            GError       **error);
 
+void     nautilus_usershares_password_status_async  (GAsyncReadyCallback callback,
+                                                     gpointer            user_data);
+gboolean nautilus_usershares_password_status_finish (GAsyncResult  *result,
+                                                     gboolean      *set,
+                                                     GError       **error);
+void     nautilus_usershares_set_password_async     (const char          *password,
+                                                     GAsyncReadyCallback  callback,
+                                                     gpointer             user_data);
+gboolean nautilus_usershares_set_password_finish    (GAsyncResult  *result,
+                                                     GError       **error);
+
 void     nautilus_usershares_serve_async  (GAsyncReadyCallback callback,
                                            gpointer            user_data);
 gboolean nautilus_usershares_serve_finish (GAsyncResult  *result,

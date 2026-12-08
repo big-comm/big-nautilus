@@ -39,6 +39,18 @@ msgstr ""
 "het netwerk, maar opslaan lukt niet."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Het wachtwoord is te lang"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Een wachtwoord mag geen regeleinden bevatten"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Kies een wachtwoord, anders kan niemand deze map openen."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "Een gedeelde map heeft een naam nodig"
 
@@ -78,6 +90,30 @@ msgid "This folder is no longer shared."
 msgstr "Deze map is niet meer gedeeld."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+"Het instellen van het wachtwoord is mislukt: het beheerderswachtwoord is "
+"niet opgegeven."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Deze computer kan geen wachtwoord voor gedeelde mappen instellen. Werk "
+"biglinux-improve-compatibility bij."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Het instellen van het wachtwoord is mislukt: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Wachtwoord ingesteld"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Adres kopiëren"
 
@@ -112,12 +148,30 @@ msgid "Allow Others to Change Files"
 msgstr "Anderen toestaan bestanden te wijzigen"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Gasten toestaan"
+msgid "Public Access on the Network"
+msgstr "Openbare toegang op het netwerk"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Zonder account op deze computer"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "Iedereen op hetzelfde netwerk kan hem openen, zonder wachtwoord"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Wachtwoord om via het netwerk te openen"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Deze map wordt geopend met de gebruikersnaam %s en dit wachtwoord."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Wijzigen…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Wachtwoord"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

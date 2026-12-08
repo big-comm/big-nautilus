@@ -38,6 +38,18 @@ msgstr ""
 " יישמרו."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "הסיסמה ארוכה מדי"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "סיסמה לא יכולה להכיל מעברי שורה"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "יש לבחור סיסמה, אחרת אף אחד לא יוכל לפתוח את התיקייה הזו."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "תיקייה משותפת צריכה שם"
 
@@ -75,6 +87,28 @@ msgid "This folder is no longer shared."
 msgstr "התיקייה הזו כבר לא משותפת."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr "הסיסמה לא הוגדרה: סיסמת המנהל לא נמסרה."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"המחשב הזה לא יכול להגדיר סיסמה לתיקיות משותפות. יש לעדכן את biglinux-"
+"improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "הסיסמה לא הוגדרה: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "הסיסמה הוגדרה"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "העתקת הכתובת"
 
@@ -105,12 +139,30 @@ msgid "Allow Others to Change Files"
 msgstr "לאפשר לאחרים לשנות קבצים"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "לאפשר אורחים"
+msgid "Public Access on the Network"
+msgstr "גישה ציבורית ברשת"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "בלי חשבון במחשב הזה"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "כל מי שמחובר לאותה רשת יכול לפתוח אותה, בלי סיסמה"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "סיסמה לפתיחה מהרשת"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "התיקייה נפתחת עם שם המשתמש %s והסיסמה הזו."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "שינוי…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "סיסמה"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

@@ -39,6 +39,18 @@ msgstr ""
 "ekki er hægt að vista þær."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Lykilorðið er of langt"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Lykilorð má ekki innihalda línuskil"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Veldu lykilorð, annars getur enginn opnað þessa möppu."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "Deild mappa þarf nafn"
 
@@ -78,6 +90,28 @@ msgid "This folder is no longer shared."
 msgstr "Þessari möppu er ekki lengur deilt."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr "Lykilorðið var ekki stillt: lykilorð kerfisstjóra var ekki gefið upp."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Þessi tölva getur ekki stillt lykilorð fyrir deildar möppur. Uppfærðu "
+"biglinux-improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Lykilorðið var ekki stillt: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Lykilorð stillt"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Afrita vistfang"
 
@@ -112,12 +146,30 @@ msgid "Allow Others to Change Files"
 msgstr "Leyfa öðrum að breyta skrám"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Leyfa gesti"
+msgid "Public Access on the Network"
+msgstr "Opinn aðgangur á netkerfinu"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Án aðgangs á þessari tölvu"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "Hver sem er tengdur sama netkerfi getur opnað hana, án lykilorðs"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Lykilorð til að opna af netkerfinu"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Mappan er opnuð með notandanafninu %s og þessu lykilorði."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Breyta…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Lykilorð"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

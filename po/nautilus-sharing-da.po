@@ -38,6 +38,18 @@ msgstr ""
 "netværket, men ikke gemmes."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Adgangskoden er for lang"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "En adgangskode må ikke indeholde linjeskift"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Vælg en adgangskode, ellers kan ingen åbne denne mappe."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "En delt mappe skal have et navn"
 
@@ -76,6 +88,30 @@ msgid "This folder is no longer shared."
 msgstr "Denne mappe er ikke længere delt."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+"Kunne ikke angive adgangskoden: administratoradgangskoden blev ikke "
+"indtastet."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Denne computer kan ikke angive en adgangskode til delte mapper. Opdatér "
+"biglinux-improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Kunne ikke angive adgangskoden: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Adgangskode angivet"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Kopiér adresse"
 
@@ -109,12 +145,30 @@ msgid "Allow Others to Change Files"
 msgstr "Lad andre ændre filer"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Tillad gæster"
+msgid "Public Access on the Network"
+msgstr "Offentlig adgang på netværket"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Uden en konto på denne computer"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "Alle på samme netværk kan åbne den uden adgangskode"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Adgangskode til at åbne fra netværket"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Mappen åbnes med brugernavnet %s og denne adgangskode."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Skift…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Adgangskode"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

@@ -32,6 +32,18 @@ msgid ""
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr ""
 
@@ -69,6 +81,26 @@ msgid "This folder is no longer shared."
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr ""
 
@@ -99,11 +131,29 @@ msgid "Allow Others to Change Files"
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
+msgid "Public Access on the Network"
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr ""
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr ""
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c

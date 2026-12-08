@@ -36,6 +36,18 @@ msgid ""
 msgstr "폴더 자체의 권한상 다른 사람은 읽기만 할 수 있습니다. 파일은 네트워크로 열리지만 저장되지 않습니다."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "비밀번호가 너무 깁니다"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "비밀번호에는 줄 바꿈을 넣을 수 없습니다"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "비밀번호를 정하십시오. 정하지 않으면 아무도 이 폴더를 열 수 없습니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "공유 폴더에는 이름이 필요합니다"
 
@@ -73,6 +85,27 @@ msgid "This folder is no longer shared."
 msgstr "이 폴더는 더 이상 공유되지 않습니다."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr "비밀번호를 설정하지 못했습니다: 관리자 비밀번호를 입력하지 않았습니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"이 컴퓨터는 공유 폴더 비밀번호를 설정할 수 없습니다. biglinux-improve-compatibility를 업데이트하십시오."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "비밀번호를 설정하지 못했습니다: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "비밀번호 설정됨"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "주소 복사"
 
@@ -103,12 +136,30 @@ msgid "Allow Others to Change Files"
 msgstr "다른 사람이 파일을 변경하도록 허용"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "손님 허용"
+msgid "Public Access on the Network"
+msgstr "네트워크 공개 접근"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "이 컴퓨터에 계정이 없어도"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "같은 네트워크에 연결된 누구나 비밀번호 없이 열 수 있습니다"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "네트워크에서 열 때 쓰는 비밀번호"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "이 폴더는 사용자 이름 %s, 그리고 이 비밀번호로 엽니다."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "변경…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "비밀번호"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"

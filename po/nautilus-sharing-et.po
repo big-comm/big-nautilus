@@ -38,6 +38,18 @@ msgstr ""
 "võrgu, kuid neid ei saa salvestada."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "Parool on liiga pikk"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Paroolis ei tohi olla reavahetusi"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Vali parool, muidu ei saa keegi seda kausta avada."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "A shared folder needs a name"
 msgstr "Jagatud kaust vajab nime"
 
@@ -75,6 +87,28 @@ msgid "This folder is no longer shared."
 msgstr "See kaust pole enam jagatud."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr "Parooli ei määratud: administraatori parooli ei sisestatud."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"See arvuti ei saa jagatud kaustadele parooli määrata. Uuenda biglinux-"
+"improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "Parooli ei määratud: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Parool on määratud"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Copy Address"
 msgstr "Kopeeri aadress"
 
@@ -108,12 +142,30 @@ msgid "Allow Others to Change Files"
 msgstr "Luba teistel faile muuta"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Allow Guests"
-msgstr "Luba külalised"
+msgid "Public Access on the Network"
+msgstr "Avalik juurdepääs võrgus"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Without an account on this computer"
-msgstr "Ilma selle arvuti kontota"
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "Igaüks samas võrgus saab selle avada ilma paroolita"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Parool võrgu kaudu avamiseks"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Kaust avatakse kasutajanimega %s ja selle parooliga."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Muuda…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Parool"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Apply"
