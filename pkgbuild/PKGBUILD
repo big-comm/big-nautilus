@@ -26,6 +26,7 @@ license=(GPL-3.0-or-later)
 # localmente com options=(debug) em uma cópia deste PKGBUILD.
 depends=(
   big-search
+  'biglinux-improve-compatibility>=26.12.08'
   cairo
   dconf
   gcc-libs
