@@ -15,13 +15,15 @@
 #include <sys/stat.h>
 
 /* Whether this account has a Samba password, which opens a share that is not
- * public; UNKNOWN when the helper could not say. */
+ * public; UNKNOWN when the helper could not say, NO_HELPER when it is not
+ * installed and no password can be set. */
 typedef enum
 {
     PASSWORD_ASKING,
     PASSWORD_SET,
     PASSWORD_UNSET,
     PASSWORD_UNKNOWN,
+    PASSWORD_NO_HELPER,
 } PasswordState;
 
 typedef struct
@@ -186,7 +188,8 @@ refresh (ShareDialog *self)
      * Until the helper answers, neither the password nor its field shows. */
     gboolean needs_password = on && !guests;
     gboolean asking = needs_password && self->password_state == PASSWORD_ASKING;
-    gboolean entering_password = needs_password && !asking &&
+    gboolean no_helper = needs_password && self->password_state == PASSWORD_NO_HELPER;
+    gboolean entering_password = needs_password && !asking && !no_helper &&
                                  (self->password_state != PASSWORD_SET || self->changing_password);
     const char *problem = NULL;
     const char *password_problem = NULL;
@@ -199,7 +202,8 @@ refresh (ShareDialog *self)
 
     gtk_widget_set_visible (GTK_WIDGET (self->password_about), needs_password);
     gtk_widget_set_visible (GTK_WIDGET (self->password_set),
-                            needs_password && !asking && !entering_password);
+                            needs_password && self->password_state == PASSWORD_SET &&
+                            !self->changing_password);
     gtk_widget_set_visible (GTK_WIDGET (self->password), entering_password);
     if (entering_password && !self->applying)
     {
@@ -219,6 +223,11 @@ refresh (ShareDialog *self)
         {
             password_problem = _("Choose a password, or nobody will be able to open this folder.");
         }
+    }
+    /* Without the helper, a share that is not public would open for nobody. */
+    if (no_helper && !self->applying)
+    {
+        password_problem = _("This computer cannot set a password for shared folders. Update biglinux-improve-compatibility.");
     }
     gtk_label_set_text (self->password_refusal, password_problem != NULL ? password_problem : "");
     gtk_widget_set_visible (self->password_refusal_row, password_problem != NULL);
@@ -496,10 +505,15 @@ on_password_status (GObject      *source_object,
     g_autoptr (AdwDialog) dialog = user_data;
     ShareDialog *self = share_dialog_of (dialog);
     gboolean set = FALSE;
+    g_autoptr (GError) error = NULL;
 
-    if (nautilus_usershares_password_status_finish (result, &set, NULL))
+    if (nautilus_usershares_password_status_finish (result, &set, &error))
     {
         self->password_state = set ? PASSWORD_SET : PASSWORD_UNSET;
+    }
+    else if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+    {
+        self->password_state = PASSWORD_NO_HELPER;
     }
     else
     {
