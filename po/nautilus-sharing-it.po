@@ -1,0 +1,223 @@
+# Folder sharing -- it
+# Machine-assisted translation, not reviewed by a native speaker.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-sharing\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Translators: %s is a folder's path.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid ""
+"%s lets only you in, so nobody on the network can reach this folder. Allow "
+"others to enter it in that folder's Properties."
+msgstr ""
+"%s fa entrare solo te, quindi nessuno in rete può raggiungere questa "
+"cartella. Consenti agli altri di entrarvi nelle Proprietà di quella "
+"cartella."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions let only you open it, so nobody on the network "
+"will be able to. Allow others to read it in the folder's Properties, under "
+"Permissions."
+msgstr ""
+"I permessi della cartella permettono solo a te di aprirla, quindi nessuno in"
+" rete potrà farlo. Consenti agli altri di leggerla nelle Proprietà della "
+"cartella, in Permessi."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"The folder's own permissions allow others to read only: files will open over"
+" the network and refuse to save."
+msgstr ""
+"I permessi della cartella consentono agli altri solo la lettura: i file si "
+"apriranno in rete ma non si potranno salvare."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password is too long"
+msgstr "La password è troppo lunga"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A password cannot have line breaks"
+msgstr "Una password non può contenere ritorni a capo"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Choose a password, or nobody will be able to open this folder."
+msgstr "Scegli una password, altrimenti nessuno potrà aprire questa cartella."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "A shared folder needs a name"
+msgstr "Una cartella condivisa ha bisogno di un nome"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"That name cannot be used on a network. Letters, numbers and spaces work."
+msgstr ""
+"Quel nome non può essere usato in una rete. Lettere, numeri e spazi vanno "
+"bene."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Something is already shared under that name"
+msgstr "C'è già qualcosa condiviso con quel nome"
+
+#. Translators: %s is why Samba is not running, in Samba's or systemd's words.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "This folder is shared, but file sharing is off: %s"
+msgstr ""
+"Questa cartella è condivisa, ma la condivisione dei file è disattivata: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is shared on the network."
+msgstr "Questa cartella è condivisa in rete."
+
+#. Translators: %s is Samba's own explanation, in English.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "Samba refused: %s"
+msgstr "Samba ha rifiutato: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Starting file sharing…"
+msgstr "Avvio della condivisione dei file…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "This folder is no longer shared."
+msgstr "Questa cartella non è più condivisa."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "The password was not set: the administrator's password was not given."
+msgstr ""
+"La password non è stata impostata: la password di amministratore non è stata"
+" inserita."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"This computer cannot set a password for shared folders. Update biglinux-"
+"improve-compatibility."
+msgstr ""
+"Questo computer non può impostare una password per le cartelle condivise. "
+"Aggiorna biglinux-improve-compatibility."
+
+#. Translators: %s is why, in the words of pkexec or of Samba's tools.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "The password was not set: %s"
+msgstr "La password non è stata impostata: %s"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password set"
+msgstr "Password impostata"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Copy Address"
+msgstr "Copia indirizzo"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"Your account needs to be in the sambashare group. Log in again after adding "
+"it."
+msgstr ""
+"Il tuo account deve far parte del gruppo sambashare. Accedi di nuovo dopo "
+"averlo aggiunto."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgstr ""
+"Samba non è configurato per condividere cartelle. Installa manjaro-settings-"
+"samba."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Sharing is not available on this computer"
+msgstr "La condivisione non è disponibile su questo computer"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share This Folder"
+msgstr "Condividi questa cartella"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Name on the Network"
+msgstr "Nome in rete"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Allow Others to Change Files"
+msgstr "Consenti agli altri di modificare i file"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Public Access on the Network"
+msgstr "Accesso pubblico in rete"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Anyone connected to the same network can open it, without a password"
+msgstr "Chiunque sia connesso alla stessa rete può aprirla, senza password"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password to Open from the Network"
+msgstr "Password per aprire dalla rete"
+
+#. Translators: %s is the account's user name.
+#: extensions/sharing/nautilus-sharing-dialog.c
+#, c-format
+msgid "People open this folder with the user name %s and this password."
+msgstr "Questa cartella si apre con il nome utente %s e questa password."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Change…"
+msgstr "Cambia…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Password"
+msgstr "Password"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Apply"
+msgstr "Applica"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Share on the Network"
+msgstr "Condividi in rete"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid ""
+"People on the same network can open this folder from their file manager."
+msgstr ""
+"Le persone nella stessa rete possono aprire questa cartella dal loro gestore"
+" di file."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Asking Samba…"
+msgstr "Interrogazione di Samba…"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address on the Network"
+msgstr "Indirizzo in rete"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Type it in another computer's file manager."
+msgstr "Digitalo nel gestore di file di un altro computer."
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address"
+msgstr "Indirizzo"
+
+#: extensions/sharing/nautilus-sharing-dialog.c
+msgid "Address for Windows"
+msgstr "Indirizzo per Windows"
+
+#: extensions/sharing/nautilus-sharing-module.c
+msgid "Share on the Network…"
+msgstr "Condividi in rete…"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba is not running"
+msgstr "Samba non è in esecuzione"
+
+#: extensions/sharing/nautilus-usershares.c
+msgid "Samba did not start"
+msgstr "Samba non si è avviato"

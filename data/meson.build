@@ -106,57 +106,44 @@ install_data(
   install_dir: join_paths(datadir, 'glib-2.0', 'schemas')
 )
 
-# Compile the embedded-terminal translation domain from its source catalogs.
-terminal_languages = [
+# The fork's own strings, one gettext domain per feature, compiled from their
+# source catalogs: separate from the upstream catalog so that merging a new
+# Nautilus release cannot overwrite them. Each domain's catalogs are named
+# with its prefix and the language.
+fork_domains = {
+  'nautilus-sharing': 'nautilus-sharing-',
+  'nautilus-tags': 'nautilus-tags-',
+  'nautilus-terminal': 'big-nautilus-terminal-',
+}
+fork_languages = [
   'bg', 'cs', 'da', 'de', 'el', 'en', 'en_GB', 'en_US',
   'es', 'et', 'fi', 'fr', 'he', 'hr', 'hu', 'is', 'it',
   'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'pt_BR', 'ro', 'ru',
   'sk', 'sv', 'tr', 'uk', 'zh', 'zh_CN', 'zh_TW',
 ]
 msgfmt = find_program('msgfmt')
-foreach lang : terminal_languages
-  custom_target(
-    'nautilus-terminal-mo-' + lang,
-    input: meson.project_source_root() / 'po' / ('big-nautilus-terminal-' + lang + '.po'),
-    output: lang + '.mo',
-    command: [msgfmt, '--check', '-o', '@OUTPUT@', '@INPUT@'],
-    build_by_default: true,
+python = find_program('python3')
+foreach domain, catalog : fork_domains
+  foreach lang : fork_languages
+    custom_target(
+      domain + '-mo-' + lang,
+      input: meson.project_source_root() / 'po' / (catalog + lang + '.po'),
+      output: domain + '-' + lang + '.mo',
+      command: [msgfmt, '--check', '-o', '@OUTPUT@', '@INPUT@'],
+      build_by_default: true,
+    )
+  endforeach
+
+  meson.add_install_script(
+    python,
+    files('install-fork-translations.py'),
+    meson.current_build_dir(),
+    localedir,
+    ','.join(fork_languages),
+    domain,
+    install_tag: 'runtime',
   )
 endforeach
-
-terminal_installer_python = find_program('python3')
-meson.add_install_script(
-  terminal_installer_python,
-  files('install-terminal-translations.py'),
-  meson.current_build_dir(),
-  localedir,
-  ','.join(terminal_languages),
-  install_tag: 'runtime',
-)
-
-
-# Same treatment for the colour tag domain. Separate from the upstream catalog
-# so that merging a new Nautilus release cannot overwrite these strings.
-foreach lang : terminal_languages
-  custom_target(
-    'nautilus-tags-mo-' + lang,
-    input: meson.project_source_root() / 'po' / ('nautilus-tags-' + lang + '.po'),
-    output: 'tags-' + lang + '.mo',
-    command: [msgfmt, '--check', '-o', '@OUTPUT@', '@INPUT@'],
-    build_by_default: true,
-  )
-endforeach
-
-meson.add_install_script(
-  terminal_installer_python,
-  files('install-terminal-translations.py'),
-  meson.current_build_dir(),
-  localedir,
-  ','.join(terminal_languages),
-  'nautilus-tags',
-  'tags-',
-  install_tag: 'runtime',
-)
 
 desktop_file_validate = find_program('desktop-file-validate', required: false)
 if desktop_file_validate.found()

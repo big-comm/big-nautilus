@@ -1,2 +1,6 @@
 # List of source files that should *not* be translated.
 # Please keep this file sorted alphabetically.
+# Translated in the fork's own nautilus-sharing domain.
+extensions/sharing/nautilus-sharing-dialog.c
+extensions/sharing/nautilus-sharing-module.c
+extensions/sharing/nautilus-usershares.c

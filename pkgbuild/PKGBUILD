@@ -11,10 +11,10 @@ pkgbase=big-nautilus
 pkgname=big-nautilus
 pkgdesc="File manager for BigLinux - GNOME Files with an embedded terminal, colour tags and more"
 pkgver=51.1
-pkgrel=3
-conflicts=('nautilus' 'nautilus-with-terminal')
+pkgrel=4
+conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
 provides=('nautilus')
-replaces=('nautilus' 'nautilus-with-terminal')
+replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
 url="https://github.com/big-comm/${pkgname}"
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -26,6 +26,7 @@ license=(GPL-3.0-or-later)
 # localmente com options=(debug) em uma cópia deste PKGBUILD.
 depends=(
   big-search
+  'biglinux-improve-compatibility>=26.12.08_1-0322'
   cairo
   dconf
   gcc-libs
@@ -57,6 +58,7 @@ depends=(
   wayland
   xdg-user-dirs-gtk
 )
+optdepends=('manjaro-settings-samba: share folders on the network')
 makedepends=(
   appstream
   blueprint-compiler
