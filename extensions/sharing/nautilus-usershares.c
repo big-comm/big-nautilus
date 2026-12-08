@@ -25,6 +25,9 @@
  * pkexec, and no other (biglinux-improve-compatibility). */
 #define PASSWORD_HELPER "/usr/lib/biglinux-improve-compatibility/samba-password"
 #define SAMBA_UNIT "smb.service"
+/* biglinux-improve-compatibility's target: it starts nmb beside smb, so a
+ * shared folder also shows in Windows' network list. */
+#define SHARES_TARGET "biglinux-samba-shares.target"
 
 /* Everyone, by its well-known SID: net turns a name such as "Everyone" into a
  * SID by asking smbd, which does not run until something is shared. */
@@ -803,17 +806,35 @@ on_samba_start_asked (GObject      *source_object,
     ask_samba_state (g_steal_pointer (&task));
 }
 
-/* systemd asks the person for the administrator's password through polkit. */
+/* systemd asks the person for the administrator's password through polkit.
+ * GetUnitFileState refusing is how systemd says it has no shares target. */
+static void
+on_shares_target_looked_up (GObject      *source_object,
+                            GAsyncResult *result,
+                            gpointer      user_data)
+{
+    GTask *task = user_data;
+    ServeData *data = g_task_get_task_data (task);
+    g_autoptr (GVariant) reply = g_dbus_connection_call_finish (data->bus, result, NULL);
+
+    g_dbus_connection_call (data->bus, SYSTEMD_NAME, SYSTEMD_PATH, SYSTEMD_MANAGER,
+                            "StartUnit",
+                            g_variant_new ("(ss)", reply != NULL ? SHARES_TARGET : SAMBA_UNIT,
+                                           "replace"),
+                            G_VARIANT_TYPE ("(o)"),
+                            G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION,
+                            G_MAXINT, NULL, on_samba_start_asked, task);
+}
+
 static void
 ask_samba_start (GTask *task)
 {
     ServeData *data = g_task_get_task_data (task);
 
     g_dbus_connection_call (data->bus, SYSTEMD_NAME, SYSTEMD_PATH, SYSTEMD_MANAGER,
-                            "StartUnit", g_variant_new ("(ss)", SAMBA_UNIT, "replace"),
-                            G_VARIANT_TYPE ("(o)"),
-                            G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION,
-                            G_MAXINT, NULL, on_samba_start_asked, task);
+                            "GetUnitFileState", g_variant_new ("(s)", SHARES_TARGET),
+                            G_VARIANT_TYPE ("(s)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL,
+                            on_shares_target_looked_up, task);
 }
 
 static void
