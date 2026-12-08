@@ -182,9 +182,11 @@ refresh (ShareDialog *self)
     gboolean guests = adw_switch_row_get_active (self->guests);
     g_autofree char *name = g_strstrip (g_strdup (gtk_editable_get_text (GTK_EDITABLE (self->name))));
     const char *password = gtk_editable_get_text (GTK_EDITABLE (self->password));
-    /* A share that is not public opens with this account's Samba password. */
+    /* A share that is not public opens with this account's Samba password.
+     * Until the helper answers, neither the password nor its field shows. */
     gboolean needs_password = on && !guests;
-    gboolean entering_password = needs_password &&
+    gboolean asking = needs_password && self->password_state == PASSWORD_ASKING;
+    gboolean entering_password = needs_password && !asking &&
                                  (self->password_state != PASSWORD_SET || self->changing_password);
     const char *problem = NULL;
     const char *password_problem = NULL;
@@ -196,7 +198,8 @@ refresh (ShareDialog *self)
     gtk_widget_set_visible (GTK_WIDGET (self->guests), on);
 
     gtk_widget_set_visible (GTK_WIDGET (self->password_about), needs_password);
-    gtk_widget_set_visible (GTK_WIDGET (self->password_set), needs_password && !entering_password);
+    gtk_widget_set_visible (GTK_WIDGET (self->password_set),
+                            needs_password && !asking && !entering_password);
     gtk_widget_set_visible (GTK_WIDGET (self->password), entering_password);
     if (entering_password && !self->applying)
     {
@@ -210,11 +213,9 @@ refresh (ShareDialog *self)
         {
             password_problem = _("A password cannot have line breaks");
         }
-        /* While the helper has not answered, or when it said there is none;
-         * when it could not say, a password typed is tried and none is not
-         * held back. */
-        else if (password[0] == '\0' &&
-                 (self->password_state == PASSWORD_ASKING || self->password_state == PASSWORD_UNSET))
+        /* When the helper said there is none; when it could not say, a
+         * password typed is tried and none is not held back. */
+        else if (password[0] == '\0' && self->password_state == PASSWORD_UNSET)
         {
             password_problem = _("Choose a password, or nobody will be able to open this folder.");
         }
@@ -273,7 +274,7 @@ refresh (ShareDialog *self)
     }
     changed = changed || (entering_password && password[0] != '\0');
     gtk_widget_set_sensitive (GTK_WIDGET (self->apply),
-                              !self->applying && changed && problem == NULL &&
+                              !self->applying && !asking && changed && problem == NULL &&
                               password_problem == NULL);
     fit_content (self);
 }
@@ -466,7 +467,7 @@ on_apply_clicked (ShareDialog *self)
     }
 
     self->applying = TRUE;
-    gtk_widget_set_visible (GTK_WIDGET (self->status), FALSE);
+    show_outcome (self, _("Asking Samba…"), FALSE);
     refresh (self);
     if (set_password)
     {
