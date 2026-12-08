@@ -1,5 +1,9 @@
 #include <config.h>
 
+/* A stand-in for net, written by the test that needs it. */
+static char *fake_net;
+#define NET_COMMAND fake_net
+
 /* The share file reader and parser are private to the extension. */
 #include "../../extensions/sharing/nautilus-usershares.c"
 
@@ -100,6 +104,59 @@ test_hostile_share_files_refused (void)
     g_assert_cmpint (g_rmdir (dir), ==, 0);
 }
 
+static void
+on_renamed (GObject      *source_object,
+            GAsyncResult *result,
+            gpointer      user_data)
+{
+    GError **error = user_data;
+
+    g_assert_false (nautilus_usershares_apply_finish (result, error));
+}
+
+/* A rename adds the new name first; when the old one cannot go, the new one
+ * goes again, so the folder is not shared under both names. */
+static void
+test_failed_rename_undone (void)
+{
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GError) refusal = NULL;
+    g_autofree char *dir = g_dir_make_tmp ("usershares-XXXXXX", &error);
+    g_autofree char *calls = NULL;
+    g_autofree char *recorded = NULL;
+    NautilusUsershare wanted = { .name = "New", .path = "/srv/share", .comment = "" };
+
+    g_assert_no_error (error);
+    fake_net = g_build_filename (dir, "net", NULL);
+    calls = g_build_filename (dir, "calls", NULL);
+    /* It records its calls beside itself. */
+    g_assert_true (g_file_set_contents (fake_net,
+                                        "#!/bin/sh\n"
+                                        "echo \"$2 $4\" >> \"${0%/*}/calls\"\n"
+                                        "if [ \"$2 $4\" = \"delete Old\" ]; then\n"
+                                        "    echo 'net usershare delete: refused' >&2\n"
+                                        "    exit 255\n"
+                                        "fi\n",
+                                        -1, NULL));
+    g_assert_cmpint (g_chmod (fake_net, 0700), ==, 0);
+
+    nautilus_usershares_apply_async ("Old", &wanted, on_renamed, &refusal);
+    while (refusal == NULL)
+    {
+        g_main_context_iteration (NULL, TRUE);
+    }
+
+    g_assert_error (refusal, G_IO_ERROR, G_IO_ERROR_FAILED);
+    g_assert_cmpstr (refusal->message, ==, "net usershare delete: refused");
+    g_assert_true (g_file_get_contents (calls, &recorded, NULL, NULL));
+    g_assert_cmpstr (recorded, ==, "add New\ndelete Old\ndelete New\n");
+
+    g_assert_cmpint (g_unlink (calls), ==, 0);
+    g_assert_cmpint (g_unlink (fake_net), ==, 0);
+    g_assert_cmpint (g_rmdir (dir), ==, 0);
+    g_clear_pointer (&fake_net, g_free);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -110,6 +167,7 @@ main (int   argc,
     g_test_add_func ("/usershares/writable-only-for-everyone", test_writable_only_for_everyone);
     g_test_add_func ("/usershares/incomplete-share-refused", test_incomplete_share_refused);
     g_test_add_func ("/usershares/hostile-share-files-refused", test_hostile_share_files_refused);
+    g_test_add_func ("/usershares/failed-rename-undone", test_failed_rename_undone);
 
     return g_test_run ();
 }

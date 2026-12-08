@@ -19,7 +19,9 @@
 #define USERSHARE_DIR "/var/lib/samba/usershare"
 /* Samba's MAX_USERSHARE_FILE_SIZE: smbd ignores a larger share file. */
 #define USERSHARE_FILE_MAX 10240
+#ifndef NET_COMMAND
 #define NET_COMMAND "/usr/bin/net"
+#endif
 #define PKEXEC_COMMAND "/usr/bin/pkexec"
 /* Sets or reports the Samba password of the account that runs it through
  * pkexec, and no other (biglinux-improve-compatibility). */
@@ -501,6 +503,16 @@ nautilus_usershares_is_empty (NautilusUsershares *self)
     return self->by_path == NULL || g_hash_table_size (self->by_path) == 0;
 }
 
+/* What a command wrote, as text a label can show. */
+static char *
+text_of (GBytes *bytes)
+{
+    gsize size = 0;
+    const char *data = g_bytes_get_data (bytes, &size);
+
+    return g_utf8_make_valid (data != NULL ? data : "", size);
+}
+
 static void
 on_command_finished (GObject      *source_object,
                      GAsyncResult *result,
@@ -509,14 +521,19 @@ on_command_finished (GObject      *source_object,
     GSubprocess *process = G_SUBPROCESS (source_object);
     g_autoptr (GTask) task = user_data;
     g_autoptr (GError) error = NULL;
+    g_autoptr (GBytes) stdout_bytes = NULL;
+    g_autoptr (GBytes) stderr_bytes = NULL;
     g_autofree char *output = NULL;
     g_autofree char *complaint = NULL;
 
-    if (!g_subprocess_communicate_utf8_finish (process, result, &output, &complaint, &error))
+    if (!g_subprocess_communicate_finish (process, result, &stdout_bytes, &stderr_bytes, &error))
     {
         g_task_return_error (task, g_steal_pointer (&error));
+        return;
     }
-    else if (g_subprocess_get_successful (process))
+    output = text_of (stdout_bytes);
+    complaint = text_of (stderr_bytes);
+    if (g_subprocess_get_successful (process))
     {
         g_task_return_pointer (task, g_strstrip (g_steal_pointer (&output)), g_free);
     }
@@ -550,7 +567,7 @@ on_command_finished (GObject      *source_object,
  * explanation, from its standard error first. */
 static void
 run_command (const char * const  *arguments,
-             const char          *input,
+             GBytes              *input,
              GAsyncReadyCallback  callback,
              gpointer             user_data)
 {
@@ -571,8 +588,8 @@ run_command (const char * const  *arguments,
         return;
     }
 
-    g_subprocess_communicate_utf8_async (process, input, NULL, on_command_finished,
-                                         g_steal_pointer (&task));
+    g_subprocess_communicate_async (process, input, NULL, on_command_finished,
+                                    g_steal_pointer (&task));
 }
 
 static void
@@ -605,6 +622,41 @@ on_net_step_done (GObject      *source_object,
     }
 }
 
+/* The new name goes again after the old one could not: the old one stays the
+ * folder's only share, and the task fails with why the old one stayed. */
+static void
+on_new_share_removed (GObject      *source_object,
+                      GAsyncResult *result,
+                      gpointer      user_data)
+{
+    g_autoptr (GTask) task = user_data;
+    const GError *refusal = g_object_get_data (G_OBJECT (task), "refusal");
+    g_autofree char *output = g_task_propagate_pointer (G_TASK (result), NULL);
+
+    g_task_return_error (task, g_error_copy (refusal));
+}
+
+static void
+on_old_share_removed (GObject      *source_object,
+                      GAsyncResult *result,
+                      gpointer      user_data)
+{
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GError) error = NULL;
+    g_autofree char *output = g_task_propagate_pointer (G_TASK (result), &error);
+    const char *new_name = g_object_get_data (G_OBJECT (task), "new-name");
+
+    if (output != NULL)
+    {
+        g_task_return_boolean (task, TRUE);
+        return;
+    }
+
+    g_object_set_data_full (G_OBJECT (task), "refusal", g_steal_pointer (&error),
+                            (GDestroyNotify) g_error_free);
+    remove_share (new_name, on_new_share_removed, g_steal_pointer (&task));
+}
+
 static void
 on_share_added (GObject      *source_object,
                 GAsyncResult *result,
@@ -634,7 +686,7 @@ on_share_added (GObject      *source_object,
         return;
     }
 
-    remove_share (old_name, on_net_step_done, g_steal_pointer (&task));
+    remove_share (old_name, on_old_share_removed, g_steal_pointer (&task));
 }
 
 /**
@@ -643,7 +695,8 @@ on_share_added (GObject      *source_object,
  * @wanted: (nullable): the share the folder should have; %NULL stops sharing it
  *
  * Makes the folder's share @wanted. A renamed share is added under its new
- * name before the old name goes, so a refused name leaves it shared as it was.
+ * name before the old name goes, so a refused name leaves it shared as it
+ * was; when the old name cannot go, the new one goes again.
  */
 void
 nautilus_usershares_apply_async (const char              *old_name,
@@ -725,6 +778,15 @@ nautilus_usershares_password_status_finish (GAsyncResult  *result,
     return TRUE;
 }
 
+/* The password entry keeps its text in memory that is wiped; this copy is
+ * wiped too before it is freed. */
+static void
+forget_line (gpointer line)
+{
+    explicit_bzero (line, strlen (line));
+    g_free (line);
+}
+
 /**
  * nautilus_usershares_set_password_async:
  *
@@ -737,7 +799,8 @@ nautilus_usershares_set_password_async (const char          *password,
                                         gpointer             user_data)
 {
     const char *arguments[] = { PKEXEC_COMMAND, PASSWORD_HELPER, "set", NULL };
-    g_autofree char *line = NULL;
+    char *line = NULL;
+    g_autoptr (GBytes) input = NULL;
 
     if (!g_file_test (PASSWORD_HELPER, G_FILE_TEST_IS_EXECUTABLE))
     {
@@ -746,7 +809,8 @@ nautilus_usershares_set_password_async (const char          *password,
         return;
     }
     line = g_strconcat (password, "\n", NULL);
-    run_command (arguments, line, callback, user_data);
+    input = g_bytes_new_with_free_func (line, strlen (line), forget_line, line);
+    run_command (arguments, input, callback, user_data);
 }
 
 /* Fails with G_IO_ERROR_NOT_FOUND without the helper, and with
