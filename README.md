@@ -156,8 +156,10 @@ open the folder from.
 
 Samba need not run until something is shared. When a share is saved and
 `smb.service` has not started within two seconds (a path unit watching the
-shares may start it), big-nautilus asks systemd to start it, and polkit asks
-for the administrator's password. Sharing needs `manjaro-settings-samba`, which
+shares may start it), big-nautilus asks systemd to start
+`biglinux-samba-shares.target`, which starts `nmb.service` beside it so the
+folder also shows in Windows' network list, or `smb.service` where that target
+is not installed; polkit asks for the administrator's password. Sharing needs `manjaro-settings-samba`, which
 sets up Samba's user shares, and an account in the `sambashare` group.
 
 ---
