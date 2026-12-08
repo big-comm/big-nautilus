@@ -90,9 +90,9 @@ msgstr "パスワードを設定できませんでした: 管理者のパスワ�
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
-"このコンピューターでは共有フォルダーのパスワードを設定できません。biglinux-improve-compatibility を更新してください。"
+"このコンピューターでは共有フォルダーのパスワードを設定できません。biglinux-settings-samba を更新してください。"
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -115,8 +115,8 @@ msgid ""
 msgstr "アカウントが sambashare グループに入っている必要があります。追加したあと、ログインし直してください。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
-msgstr "Samba はフォルダーを共有するように設定されていません。manjaro-settings-samba をインストールしてください。"
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
+msgstr "Samba はフォルダーを共有するように設定されていません。biglinux-settings-samba をインストールしてください。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

@@ -87,8 +87,8 @@ msgstr "無法設定密碼：未輸入管理員密碼。"
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
-msgstr "此電腦無法為分享資料夾設定密碼。請更新 biglinux-improve-compatibility。"
+"settings-samba."
+msgstr "此電腦無法為分享資料夾設定密碼。請更新 biglinux-settings-samba。"
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -111,8 +111,8 @@ msgid ""
 msgstr "你的帳號需要加入 sambashare 群組。加入後請重新登入。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
-msgstr "Samba 未設定資料夾分享。請安裝 manjaro-settings-samba。"
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
+msgstr "Samba 未設定資料夾分享。請安裝 biglinux-settings-samba。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

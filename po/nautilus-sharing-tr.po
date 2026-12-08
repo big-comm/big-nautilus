@@ -96,10 +96,10 @@ msgstr "Parola ayarlanmadı: yönetici parolası girilmedi."
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Bu bilgisayar paylaşılan klasörler için parola ayarlayamıyor. biglinux-"
-"improve-compatibility paketini güncelleyin."
+"settings-samba paketini güncelleyin."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -124,9 +124,9 @@ msgstr ""
 "oturum açın."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba klasör paylaşımı için ayarlanmamış. manjaro-settings-samba paketini "
+"Samba klasör paylaşımı için ayarlanmamış. biglinux-settings-samba paketini "
 "kurun."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
