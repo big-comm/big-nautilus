@@ -745,6 +745,7 @@ nautilus_usershares_apply_finish (GAsyncResult  *result,
  *
  * Asks whether this account has a Samba password, which opens its shares
  * that are not public. polkit lets an active session ask without a prompt.
+ * Fails with G_IO_ERROR_NOT_FOUND without the helper.
  */
 void
 nautilus_usershares_password_status_async (GAsyncReadyCallback callback,
@@ -752,6 +753,12 @@ nautilus_usershares_password_status_async (GAsyncReadyCallback callback,
 {
     const char *arguments[] = { PKEXEC_COMMAND, PASSWORD_HELPER, "status", NULL };
 
+    if (!g_file_test (PASSWORD_HELPER, G_FILE_TEST_IS_EXECUTABLE))
+    {
+        g_task_report_new_error (NULL, callback, user_data, nautilus_usershares_password_status_async,
+                                 G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "%s", PASSWORD_HELPER);
+        return;
+    }
     run_command (arguments, NULL, callback, user_data);
 }
 
