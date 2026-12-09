@@ -150,7 +150,7 @@ network, whether others may change files, and whether anyone on the network
 may open it without a password. A folder that is not public opens with this
 account's user name and its Samba password, which the dialog asks for when the
 account has none yet and sets through
-`/usr/lib/biglinux-improve-compatibility/samba-password`. Shared folders wear
+`/usr/lib/biglinux-settings-samba/samba-password`. Shared folders wear
 the shared emblem, and the dialog shows the `smb://` and Windows addresses to
 open the folder from.
 
@@ -158,8 +158,8 @@ Samba need not run until something is shared. When a share is saved and
 `smb.service` has not started within two seconds (a path unit watching the
 shares may start it), big-nautilus asks systemd to start
 `biglinux-samba-shares.target`, which starts `nmb.service` beside it so the
-folder also shows in Windows' network list, or `smb.service` where that target
-is not installed; polkit asks for the administrator's password. Sharing needs `manjaro-settings-samba`, which
+computer also answers to its name on the network, or `smb.service` where that target
+is not installed; polkit asks for the administrator's password. Sharing needs `biglinux-settings-samba`, which
 sets up Samba's user shares, and an account in the `sambashare` group.
 
 ---

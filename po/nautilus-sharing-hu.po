@@ -96,10 +96,10 @@ msgstr ""
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Ez a számítógép nem tud jelszót beállítani a megosztott mappákhoz. Frissítse"
-" a biglinux-improve-compatibility csomagot."
+" a biglinux-settings-samba csomagot."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -124,9 +124,9 @@ msgstr ""
 "jelentkezzen be újra."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"A Samba nincs beállítva mappák megosztására. Telepítse a manjaro-settings-"
+"A Samba nincs beállítva mappák megosztására. Telepítse a biglinux-settings-"
 "samba csomagot."
 
 #: extensions/sharing/nautilus-sharing-dialog.c

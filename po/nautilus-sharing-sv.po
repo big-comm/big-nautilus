@@ -96,10 +96,10 @@ msgstr "Kunde inte ange lösenordet: administratörslösenordet angavs inte."
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Den här datorn kan inte ange lösenord för delade mappar. Uppdatera biglinux-"
-"improve-compatibility."
+"settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -124,9 +124,9 @@ msgstr ""
 "tillagt."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba är inte inställt för att dela mappar. Installera manjaro-settings-"
+"Samba är inte inställt för att dela mappar. Installera biglinux-settings-"
 "samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c

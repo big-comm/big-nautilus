@@ -94,10 +94,10 @@ msgstr "Heslo nebylo nastaveno: nebylo zadáno heslo správce."
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Tento počítač nemůže nastavit heslo pro sdílené složky. Aktualizujte "
-"biglinux-improve-compatibility."
+"biglinux-settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -121,9 +121,9 @@ msgstr ""
 "Váš účet musí být ve skupině sambashare. Po přidání se znovu přihlaste."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba není nastavena ke sdílení složek. Nainstalujte manjaro-settings-samba."
+"Samba není nastavena ke sdílení složek. Nainstalujte biglinux-settings-samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

@@ -96,10 +96,10 @@ msgstr "Lykilorðið var ekki stillt: lykilorð kerfisstjóra var ekki gefið up
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Þessi tölva getur ekki stillt lykilorð fyrir deildar möppur. Uppfærðu "
-"biglinux-improve-compatibility."
+"biglinux-settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
@@ -124,9 +124,9 @@ msgstr ""
 "eftir að honum er bætt við."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba er ekki sett upp til að deila möppum. Settu upp manjaro-settings-"
+"Samba er ekki sett upp til að deila möppum. Settu upp biglinux-settings-"
 "samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
