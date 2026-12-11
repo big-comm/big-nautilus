@@ -404,101 +404,62 @@ rubberband {
  * child would never get an allocation.
  *
  * The emblems box already occupies the upper-right, so the dot goes left to
- * avoid collision. */
-.nautilus-view-cell.nautilus-tag-red {
+ * avoid collision. A list row has no such room beside its icon: there the
+ * name badge alone shows the tag. */
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-red {
   background-image: radial-gradient(circle, var(--red-3) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-red {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-orange {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-orange {
   background-image: radial-gradient(circle, var(--orange-3) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-orange {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-yellow {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-yellow {
   background-image: radial-gradient(circle, var(--yellow-4) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-yellow {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-green {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-green {
   background-image: radial-gradient(circle, var(--green-3) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-green {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-blue {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-blue {
   background-image: radial-gradient(circle, var(--blue-3) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-blue {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-purple {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-purple {
   background-image: radial-gradient(circle, var(--purple-3) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-purple {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-brown {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-brown {
   background-image: radial-gradient(circle, var(--brown-3) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
 }
 
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-brown {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
-}
-
-.nautilus-view-cell.nautilus-tag-gray {
+.nautilus-grid-view .nautilus-view-cell.nautilus-tag-gray {
   background-image: radial-gradient(circle, var(--dark-2) 42%, transparent 46%);
   background-repeat: no-repeat;
   background-size: 14px 14px;
   background-position: 6px 4px;
-}
-
-.nautilus-list-view .nautilus-view-cell.nautilus-tag-gray {
-  background-size: 10px 10px;
-  background-position: 2px 50%;
 }
 
 
