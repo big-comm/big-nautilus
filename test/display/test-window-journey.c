@@ -272,9 +272,11 @@ test_terminal_follows_both_ways (NautilusWindow *window)
     GtkWidget *focus;
 
     g_assert_true (gtk_widget_activate_action (GTK_WIDGET (slot), "slot.toggle-terminal", NULL));
-    spin (200);
     vte = find_vte (GTK_WIDGET (slot));
     g_assert_nonnull (vte);
+    /* At once: what is typed next is meant for the shell. */
+    g_assert_true (gtk_root_get_focus (GTK_ROOT (window)) == GTK_WIDGET (vte));
+    spin (200);
     g_assert_true (gtk_widget_get_mapped (GTK_WIDGET (vte)));
 
     /* The shell starts in the folder shown. */

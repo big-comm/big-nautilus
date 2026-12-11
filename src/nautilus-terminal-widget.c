@@ -4020,9 +4020,18 @@ schedule_terminal_focus (NautilusTerminalWidget *self,
 void
 nautilus_terminal_widget_ensure_terminal_focus (NautilusTerminalWidget *self)
 {
+    VteTerminal *terminal;
+
     g_return_if_fail (NAUTILUS_IS_TERMINAL_WIDGET (self));
 
-    schedule_terminal_focus (self, get_active_terminal (self), 100);
+    terminal = get_active_terminal (self);
+
+    /* At once, so that what is typed right after the terminal is shown goes
+     * to it; later only for a terminal that is in no window yet. */
+    if (!gtk_widget_grab_focus (GTK_WIDGET (terminal)))
+    {
+        schedule_terminal_focus (self, terminal, 100);
+    }
 }
 
 gboolean
