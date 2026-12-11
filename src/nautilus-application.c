@@ -674,7 +674,9 @@ action_quit (GSimpleAction *action,
     windows = g_list_copy (windows);
     for (l = windows; l != NULL; l = l->next)
     {
-        nautilus_window_close (l->data);
+        /* As its close button does: a window asks before it ends a command
+         * running in one of its terminals. */
+        gtk_window_close (GTK_WINDOW (l->data));
     }
 
     g_list_free (windows);

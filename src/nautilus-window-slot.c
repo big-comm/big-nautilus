@@ -3211,6 +3211,17 @@ nautilus_window_slot_toggle_terminal (NautilusWindowSlot *self)
     }
 }
 
+/* Whether closing the slot ends a command its terminal runs in the foreground,
+ * shown or hidden. */
+gboolean
+nautilus_window_slot_close_interrupts_command (NautilusWindowSlot *self)
+{
+    g_return_val_if_fail (NAUTILUS_IS_WINDOW_SLOT (self), FALSE);
+
+    return self->terminal_widget != NULL &&
+           nautilus_terminal_widget_close_interrupts_command (self->terminal_widget);
+}
+
 void
 nautilus_window_slot_update_terminal_location (NautilusWindowSlot *self)
 {

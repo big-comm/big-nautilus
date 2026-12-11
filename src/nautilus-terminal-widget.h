@@ -20,11 +20,17 @@
 
 #pragma once
 
+#include <glib/gi18n.h>
 #include <gtk/gtk.h>
 #include <gio/gio.h>
 #include <vte/vte.h>
 
 G_BEGIN_DECLS
+
+/* The strings of the terminal have a gettext domain of their own, built from
+ * po/big-nautilus-terminal-*.po and bound when the widget class is set up. */
+#define GETTEXT_PACKAGE_TERMINAL "nautilus-terminal"
+#define _T(s) dgettext (GETTEXT_PACKAGE_TERMINAL, (s))
 
 /**
  * NautilusTerminalSyncMode:
@@ -83,6 +89,7 @@ void nautilus_terminal_widget_apply_new_size (NautilusTerminalWidget *self);
 
 const char *nautilus_terminal_widget_get_last_command_title (NautilusTerminalWidget *self);
 gboolean    nautilus_terminal_widget_is_command_running     (NautilusTerminalWidget *self);
+gboolean    nautilus_terminal_widget_close_interrupts_command (NautilusTerminalWidget *self);
 
 gboolean nautilus_terminal_ssh_identity_equal (const char *hostname_a,
                                                const char *username_a,

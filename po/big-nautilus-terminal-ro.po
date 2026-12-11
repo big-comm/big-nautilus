@@ -179,3 +179,27 @@ msgstr "Împarte vertical"
 #: src/nautilus-terminal-widget.c:2341
 msgid "Close Pane"
 msgstr "Închide panoul"
+
+#: src/nautilus-window.c
+msgid "Close Tab?"
+msgstr ""
+
+#: src/nautilus-window.c
+msgid "Closing this tab ends the command still running in its terminal."
+msgstr ""
+
+#: src/nautilus-window.c
+msgid "Close _Tab"
+msgstr ""
+
+#: src/nautilus-window.c
+msgid "Close Window?"
+msgstr ""
+
+#: src/nautilus-window.c
+msgid "Closing this window ends what is still running in its terminals."
+msgstr ""
+
+#: src/nautilus-window.c
+msgid "Close _Window"
+msgstr ""

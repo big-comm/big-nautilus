@@ -32,11 +32,6 @@
 #include <unistd.h>
 #include <signal.h>
 
-/* Terminal-widget strings use a separate gettext domain. Catalogs are built
- * from po/big-nautilus-terminal-*.po by Meson. */
-#define GETTEXT_PACKAGE_TERMINAL "nautilus-terminal"
-#define _T(s) dgettext (GETTEXT_PACKAGE_TERMINAL, (s))
-
 /* UI constants */
 #define MIN_TERMINAL_HEIGHT 100
 #define MAX_TERMINAL_HEIGHT 4096
@@ -419,7 +414,8 @@ static gboolean parse_gvfs_ssh_path (GFile  *location,
 static void change_directory_in_terminal (NautilusTerminalWidget *self,
                                           GFile                  *location);
 static gchar *get_remote_path_from_sftp_gfile (GFile *location);
-static gboolean shell_has_the_terminal (NautilusTerminalWidget *self);
+static gboolean shell_has_the_terminal (VteTerminal *terminal,
+                                        GPid         shell_pid);
 static gboolean session_is_busy (NautilusTerminalWidget *self);
 static void follow_location (NautilusTerminalWidget *self,
                              gboolean                is_first_location_set);
@@ -3021,7 +3017,8 @@ session_is_busy (NautilusTerminalWidget *self)
 
     if (priv->state == NAUTILUS_TERMINAL_STATE_LOCAL)
     {
-        return priv->command_running || !shell_has_the_terminal (self);
+        return priv->command_running ||
+               !shell_has_the_terminal (priv->terminal, priv->child_pid);
     }
 
     if (priv->state == NAUTILUS_TERMINAL_STATE_IN_SSH)
@@ -3032,13 +3029,13 @@ session_is_busy (NautilusTerminalWidget *self)
     return FALSE;
 }
 
-/* Whether the shell we started is what reads the terminal right now, rather
- * than a program it is running in the foreground. */
+/* Whether the shell we started in @terminal is what reads it right now,
+ * rather than a program it is running in the foreground. */
 static gboolean
-shell_has_the_terminal (NautilusTerminalWidget *self)
+shell_has_the_terminal (VteTerminal *terminal,
+                        GPid         shell_pid)
 {
-    NautilusTerminalWidgetPrivate *priv = self->priv;
-    VtePty *pty = vte_terminal_get_pty (priv->terminal);
+    VtePty *pty = vte_terminal_get_pty (terminal);
     pid_t foreground;
 
     if (pty == NULL)
@@ -3050,7 +3047,20 @@ shell_has_the_terminal (NautilusTerminalWidget *self)
 
     /* The shell leads its session, so its process group carries its pid.
      * When the question cannot be answered, keep the folders in sync. */
-    return foreground < 0 || foreground == priv->child_pid;
+    return foreground < 0 || foreground == shell_pid;
+}
+
+gboolean
+nautilus_terminal_widget_close_interrupts_command (NautilusTerminalWidget *self)
+{
+    NautilusTerminalWidgetPrivate *priv;
+
+    g_return_val_if_fail (NAUTILUS_IS_TERMINAL_WIDGET (self), FALSE);
+    priv = self->priv;
+
+    return session_is_busy (self) ||
+           (priv->secondary_pid > 0 &&
+            !shell_has_the_terminal (priv->secondary_terminal, priv->secondary_pid));
 }
 
 static void
@@ -3088,7 +3098,7 @@ change_directory_in_terminal (NautilusTerminalWidget *self,
         /* On its way out. */
         return;
     }
-    else if (!shell_has_the_terminal (self))
+    else if (!shell_has_the_terminal (priv->terminal, priv->child_pid))
     {
         /* An editor, a password prompt, a REPL: the keystrokes would be
          * commands to that program. Try again when the shell is back. */

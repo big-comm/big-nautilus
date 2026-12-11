@@ -578,6 +578,162 @@ test_window_tabs_dispose_with_vte_children (void)
     g_assert_cmpint (g_rmdir (second_path), ==, 0);
 }
 
+static GtkWidget *
+find_widget_of_type (GtkWidget *root,
+                     GType      type)
+{
+    if (G_TYPE_CHECK_INSTANCE_TYPE (root, type))
+    {
+        return root;
+    }
+
+    for (GtkWidget *child = gtk_widget_get_first_child (root);
+         child != NULL;
+         child = gtk_widget_get_next_sibling (child))
+    {
+        GtkWidget *found = find_widget_of_type (child, type);
+
+        if (found != NULL)
+        {
+            return found;
+        }
+    }
+
+    return NULL;
+}
+
+static GtkWidget *
+find_button (GtkWidget  *root,
+             const char *label)
+{
+    if (GTK_IS_BUTTON (root) &&
+        g_strcmp0 (gtk_button_get_label (GTK_BUTTON (root)), label) == 0)
+    {
+        return root;
+    }
+
+    for (GtkWidget *child = gtk_widget_get_first_child (root);
+         child != NULL;
+         child = gtk_widget_get_next_sibling (child))
+    {
+        GtkWidget *found = find_button (child, label);
+
+        if (found != NULL)
+        {
+            return found;
+        }
+    }
+
+    return NULL;
+}
+
+/* Shows the terminal of @slot and leaves a command running in it. */
+static void
+run_command_in_terminal (NautilusWindowSlot *slot,
+                         const char         *started_path)
+{
+    g_autofree char *command = g_strdup_printf ("printf started > '%s'; sleep 300\r", started_path);
+    VteTerminal *vte;
+
+    nautilus_window_slot_toggle_terminal (slot);
+    /* Long enough for the terminal to have a child to type to. */
+    spin_main_context (500);
+    vte = find_vte_terminal (GTK_WIDGET (slot));
+    g_assert_nonnull (vte);
+    vte_terminal_feed_child (vte, command, -1);
+    for (guint i = 0; i < 300 && !g_file_test (started_path, G_FILE_TEST_EXISTS); i++)
+    {
+        spin_main_context (50);
+    }
+    g_assert_true (g_file_test (started_path, G_FILE_TEST_EXISTS));
+    g_assert_cmpint (g_unlink (started_path), ==, 0);
+    spin_main_context (200);
+}
+
+/* The question asked before closing, answered with the button named @label. */
+static void
+answer_close_question (NautilusWindow *window,
+                       const char     *label)
+{
+    AdwDialog *dialog = adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window));
+    GtkWidget *button;
+
+    g_assert_true (ADW_IS_ALERT_DIALOG (dialog));
+    button = find_button (GTK_WIDGET (dialog), label);
+    g_assert_nonnull (button);
+    g_assert_true (gtk_widget_activate (button));
+    spin_main_context (600);
+}
+
+/* Closing a tab or a window ends what runs in its terminal, so it asks first,
+ * and only then: a shell at its prompt is closed as before. */
+static void
+test_closing_asks_while_command_runs (void)
+{
+    g_autofree char *root = g_dir_make_tmp ("nautilus-terminal-close-XXXXXX", NULL);
+    g_autofree char *started_path = g_build_filename (root, "started", NULL);
+    g_autoptr (GFile) location = g_file_new_for_path (root);
+    NautilusWindow *window = nautilus_window_new ();
+    g_autoptr (NautilusWindowSlot) idle_slot = NULL;
+    g_autoptr (NautilusWindowSlot) first_slot = NULL;
+    g_autoptr (NautilusWindowSlot) second_slot = NULL;
+    AdwTabView *tab_view;
+
+    g_object_ref_sink (window);
+    gtk_window_present (GTK_WINDOW (window));
+    nautilus_window_open_location_full (window, location, 0, NULL);
+    spin_main_context (100);
+    first_slot = get_active_slot (window);
+    nautilus_window_open_location_full (window, location, NAUTILUS_OPEN_FLAG_NEW_TAB, NULL);
+    spin_main_context (100);
+    second_slot = get_active_slot (window);
+    nautilus_window_open_location_full (window, location, NAUTILUS_OPEN_FLAG_NEW_TAB, NULL);
+    spin_main_context (100);
+    idle_slot = get_active_slot (window);
+    tab_view = ADW_TAB_VIEW (find_widget_of_type (GTK_WIDGET (window), ADW_TYPE_TAB_VIEW));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 3);
+
+    /* A shell at its prompt. */
+    nautilus_window_slot_toggle_terminal (idle_slot);
+    spin_main_context (1500);
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (window), "win.close-current-view", NULL));
+    spin_main_context (300);
+    g_assert_null (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window)));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 2);
+
+    /* A tab with a command running: asked, kept, asked again, closed. */
+    g_object_set (window, "active-slot", first_slot, NULL);
+    run_command_in_terminal (first_slot, started_path);
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (window), "win.close-current-view", NULL));
+    spin_main_context (300);
+    answer_close_question (window, "_Cancel");
+    g_assert_null (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window)));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 2);
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (window), "win.close-current-view", NULL));
+    spin_main_context (300);
+    answer_close_question (window, "Close _Tab");
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 1);
+
+    /* The window, by its last tab and by its close button: asked once each
+     * time, whatever the number of terminals at work. */
+    run_command_in_terminal (second_slot, started_path);
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (window), "win.close-current-view", NULL));
+    spin_main_context (300);
+    answer_close_question (window, "_Cancel");
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (window)));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 1);
+    gtk_window_close (GTK_WINDOW (window));
+    spin_main_context (300);
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (window)));
+    answer_close_question (window, "Close _Window");
+    /* A window that closed has left the application. */
+    g_assert_null (gtk_window_get_application (GTK_WINDOW (window)));
+
+    g_object_unref (window);
+    spin_main_context (100);
+    g_assert_cmpint (g_rmdir (root), ==, 0);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -641,6 +797,8 @@ main (int   argc,
                      test_reported_directory_reaches_file_manager);
     g_test_add_func ("/terminal/shell-start-keeps-virtual-location",
                      test_shell_start_keeps_virtual_location);
+    g_test_add_func ("/terminal/closing-asks-while-command-runs",
+                     test_closing_asks_while_command_runs);
     g_test_add_func ("/terminal/remote-command-delays-directory-change",
                      test_remote_command_delays_directory_change);
 

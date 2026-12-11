@@ -123,6 +123,11 @@ struct _NautilusWindow
     /* Pad controller which holds a reference to the window. Kept around to
      * break reference-counting cycles during finalization. */
     GtkPadController *pad_controller;
+
+    /* The page whose closing the user has just confirmed. */
+    AdwTabPage *close_confirmed_page;
+    /* The question asked before the window closes, while it is open. */
+    AdwDialog *close_window_dialog; /* weak reference */
 };
 
 enum
@@ -204,7 +209,7 @@ action_close_current_view (GSimpleAction *action,
 
     if (adw_tab_view_get_n_pages (window->tab_view) <= 1)
     {
-        nautilus_window_close (window);
+        gtk_window_close (GTK_WINDOW (window));
         return;
     }
 
@@ -978,6 +983,53 @@ nautilus_window_show_operation_notification (NautilusWindow *window,
     adw_toast_overlay_add_toast (window->toast_overlay, toast);
 }
 
+/* Asks before closing ends a command that a terminal runs. Returns: the
+ * dialog, which answers "close" or "cancel". */
+static AdwDialog *
+ask_to_end_running_command (NautilusWindow *window,
+                            const char     *heading,
+                            const char     *body,
+                            const char     *close_label)
+{
+    AdwAlertDialog *dialog = ADW_ALERT_DIALOG (adw_alert_dialog_new (heading, body));
+
+    adw_alert_dialog_add_responses (dialog,
+                                    "cancel", _("_Cancel"),
+                                    "close", close_label,
+                                    NULL);
+    adw_alert_dialog_set_response_appearance (dialog, "close", ADW_RESPONSE_DESTRUCTIVE);
+    adw_alert_dialog_set_default_response (dialog, "cancel");
+    adw_alert_dialog_set_close_response (dialog, "cancel");
+    adw_dialog_present (ADW_DIALOG (dialog), GTK_WIDGET (window));
+
+    return ADW_DIALOG (dialog);
+}
+
+static void
+close_tab_response_cb (AdwAlertDialog *dialog,
+                       const char     *response,
+                       AdwTabPage     *page)
+{
+    GtkRoot *root = gtk_widget_get_root (adw_tab_page_get_child (page));
+    g_autoptr (NautilusWindow) window = NULL;
+
+    if (!NAUTILUS_IS_WINDOW (root))
+    {
+        return;
+    }
+
+    /* Closing the last tab closes the window. */
+    window = g_object_ref (NAUTILUS_WINDOW (root));
+    adw_tab_view_close_page_finish (window->tab_view, page, FALSE);
+
+    if (g_strcmp0 (response, "close") == 0)
+    {
+        window->close_confirmed_page = page;
+        adw_tab_view_close_page (window->tab_view, page);
+        window->close_confirmed_page = NULL;
+    }
+}
+
 static gboolean
 tab_view_close_page_cb (AdwTabView     *view,
                         AdwTabPage     *page,
@@ -986,6 +1038,23 @@ tab_view_close_page_cb (AdwTabView     *view,
     NautilusWindowSlot *slot;
 
     slot = NAUTILUS_WINDOW_SLOT (adw_tab_page_get_child (page));
+
+    if (page != window->close_confirmed_page &&
+        nautilus_window_slot_close_interrupts_command (slot))
+    {
+        AdwDialog *dialog;
+
+        adw_tab_view_set_selected_page (view, page);
+        dialog = ask_to_end_running_command (window,
+                                             _T ("Close Tab?"),
+                                             _T ("Closing this tab ends the command still running in its terminal."),
+                                             _T ("Close _Tab"));
+        g_signal_connect_object (dialog, "response",
+                                 G_CALLBACK (close_tab_response_cb), page,
+                                 G_CONNECT_DEFAULT);
+
+        return GDK_EVENT_STOP;
+    }
 
     window_slot_close (window, slot);
 
@@ -1324,6 +1393,7 @@ nautilus_window_dispose (GObject *object)
     g_warn_if_fail (window->slots == NULL);
 
     g_clear_weak_pointer (&window->active_slot);
+    g_clear_weak_pointer (&window->close_window_dialog);
 
     gtk_widget_dispose_template (GTK_WIDGET (window), NAUTILUS_TYPE_WINDOW);
 
@@ -1531,10 +1601,47 @@ on_is_maximized_changed (GObject    *object,
                             NAUTILUS_WINDOW_STATE_MAXIMIZED, is_maximized);
 }
 
-static gboolean
-nautilus_window_close_request (GtkWindow *window)
+static void
+close_window_response_cb (AdwAlertDialog *dialog,
+                          const char     *response,
+                          NautilusWindow *window)
 {
-    nautilus_window_close (NAUTILUS_WINDOW (window));
+    if (g_strcmp0 (response, "close") == 0)
+    {
+        nautilus_window_close (window);
+    }
+}
+
+static gboolean
+nautilus_window_close_request (GtkWindow *gtk_window)
+{
+    NautilusWindow *window = NAUTILUS_WINDOW (gtk_window);
+
+    if (window->close_window_dialog != NULL)
+    {
+        return TRUE;
+    }
+
+    for (GList *l = window->slots; l != NULL; l = l->next)
+    {
+        if (nautilus_window_slot_close_interrupts_command (l->data))
+        {
+            AdwDialog *dialog =
+                ask_to_end_running_command (window,
+                                            _T ("Close Window?"),
+                                            _T ("Closing this window ends what is still running in its terminals."),
+                                            _T ("Close _Window"));
+
+            g_set_weak_pointer (&window->close_window_dialog, dialog);
+            g_signal_connect_object (dialog, "response",
+                                     G_CALLBACK (close_window_response_cb), window,
+                                     G_CONNECT_DEFAULT);
+
+            return TRUE;
+        }
+    }
+
+    nautilus_window_close (window);
 
     /* Window got destroyed, don't call other GtkWindow::close-request handlers */
     return FALSE;
