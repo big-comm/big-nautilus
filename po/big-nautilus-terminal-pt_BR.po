@@ -206,6 +206,14 @@ msgstr "Fechar esta janela encerra o que ainda está em execução nos terminais
 msgid "Close _Window"
 msgstr "Fechar _janela"
 
+#: src/nautilus-window.c
+msgid "Close Other Tabs?"
+msgstr "Fechar as outras abas?"
+
+#: src/nautilus-window.c
+msgid "Closing the other tabs ends what is still running in their terminals."
+msgstr "Fechar as outras abas encerra o que ainda está em execução nos terminais delas."
+
 #: src/nautilus-application.c
 msgid "Quit?"
 msgstr "Sair?"

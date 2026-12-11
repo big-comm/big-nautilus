@@ -206,6 +206,14 @@ msgstr ""
 msgid "Close _Window"
 msgstr ""
 
+#: src/nautilus-window.c
+msgid "Close Other Tabs?"
+msgstr ""
+
+#: src/nautilus-window.c
+msgid "Closing the other tabs ends what is still running in their terminals."
+msgstr ""
+
 #: src/nautilus-application.c
 msgid "Quit?"
 msgstr ""

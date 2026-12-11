@@ -767,6 +767,50 @@ test_closing_asks_while_command_runs (void)
     g_assert_cmpint (g_rmdir (root), ==, 0);
 }
 
+/* Closing the other tabs asks once for all of them, not once for each tab
+ * with a command running. */
+static void
+test_closing_other_tabs_asks_once (void)
+{
+    g_autofree char *root = g_dir_make_tmp ("nautilus-terminal-tabs-XXXXXX", NULL);
+    g_autofree char *started_path = g_build_filename (root, "started", NULL);
+    g_autoptr (GFile) location = g_file_new_for_path (root);
+    NautilusWindow *window = nautilus_window_new ();
+    AdwTabView *tab_view;
+
+    g_object_ref_sink (window);
+    gtk_window_present (GTK_WINDOW (window));
+    nautilus_window_open_location_full (window, location, 0, NULL);
+    spin_main_context (100);
+    run_command_in_terminal (get_active_slot (window), started_path);
+    nautilus_window_open_location_full (window, location, NAUTILUS_OPEN_FLAG_NEW_TAB, NULL);
+    spin_main_context (100);
+    run_command_in_terminal (get_active_slot (window), started_path);
+    nautilus_window_open_location_full (window, location, NAUTILUS_OPEN_FLAG_NEW_TAB, NULL);
+    spin_main_context (100);
+    tab_view = ADW_TAB_VIEW (find_widget_of_type (GTK_WIDGET (window), ADW_TYPE_TAB_VIEW));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 3);
+
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (window), "win.close-other-tabs", NULL));
+    spin_main_context (300);
+    answer_close_question (window, "_Cancel");
+    g_assert_null (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window)));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 3);
+
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (window), "win.close-other-tabs", NULL));
+    spin_main_context (300);
+    answer_close_question (window, "Close _Other Tabs");
+    g_assert_null (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window)));
+    g_assert_cmpint (adw_tab_view_get_n_pages (tab_view), ==, 1);
+
+    gtk_window_close (GTK_WINDOW (window));
+    spin_main_context (300);
+    g_assert_null (gtk_window_get_application (GTK_WINDOW (window)));
+    g_object_unref (window);
+    spin_main_context (100);
+    g_assert_cmpint (g_rmdir (root), ==, 0);
+}
+
 /* Quitting ends what runs in every window, so it asks once, before any window
  * closes, and a refusal keeps them all. */
 static void
@@ -897,6 +941,8 @@ main (int   argc,
                      test_shell_start_keeps_virtual_location);
     g_test_add_func ("/terminal/closing-asks-while-command-runs",
                      test_closing_asks_while_command_runs);
+    g_test_add_func ("/terminal/closing-other-tabs-asks-once",
+                     test_closing_other_tabs_asks_once);
     g_test_add_func ("/terminal/quitting-asks-while-command-runs",
                      test_quitting_asks_while_command_runs);
     g_test_add_func ("/terminal/remote-command-delays-directory-change",

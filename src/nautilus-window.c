@@ -124,8 +124,8 @@ struct _NautilusWindow
      * break reference-counting cycles during finalization. */
     GtkPadController *pad_controller;
 
-    /* The page whose closing the user has just confirmed. */
-    AdwTabPage *close_confirmed_page;
+    /* Set while the pages close whose closing the user has just confirmed. */
+    gboolean close_confirmed;
     /* The question asked before the window closes, while it is open. */
     AdwDialog *close_window_dialog; /* weak reference */
 };
@@ -217,12 +217,49 @@ action_close_current_view (GSimpleAction *action,
 }
 
 static void
+close_other_tabs_response_cb (AdwAlertDialog *dialog,
+                              const char     *response,
+                              AdwTabPage     *page)
+{
+    GtkRoot *root = gtk_widget_get_root (adw_tab_page_get_child (page));
+
+    if (NAUTILUS_IS_WINDOW (root) && g_strcmp0 (response, "close") == 0)
+    {
+        NautilusWindow *window = NAUTILUS_WINDOW (root);
+
+        window->close_confirmed = TRUE;
+        adw_tab_view_close_other_pages (window->tab_view, page);
+        window->close_confirmed = FALSE;
+    }
+}
+
+static void
 action_close_other_tabs (GSimpleAction *action,
                          GVariant      *parameters,
                          gpointer       user_data)
 {
     NautilusWindow *window = user_data;
     AdwTabPage *page = get_current_page (window);
+    GtkWidget *kept_slot = adw_tab_page_get_child (page);
+
+    for (GList *l = window->slots; l != NULL; l = l->next)
+    {
+        if (l->data != kept_slot && nautilus_window_slot_close_interrupts_command (l->data))
+        {
+            /* One question for all of them, where each page would ask. */
+            AdwDialog *dialog =
+                nautilus_window_ask_to_end_running_command (window,
+                                                            _T ("Close Other Tabs?"),
+                                                            _T ("Closing the other tabs ends what is still running in their terminals."),
+                                                            _("Close _Other Tabs"));
+
+            g_signal_connect_object (dialog, "response",
+                                     G_CALLBACK (close_other_tabs_response_cb), page,
+                                     G_CONNECT_DEFAULT);
+
+            return;
+        }
+    }
 
     adw_tab_view_close_other_pages (window->tab_view, page);
 }
@@ -1022,9 +1059,9 @@ close_tab_response_cb (AdwAlertDialog *dialog,
 
     if (g_strcmp0 (response, "close") == 0)
     {
-        window->close_confirmed_page = page;
+        window->close_confirmed = TRUE;
         adw_tab_view_close_page (window->tab_view, page);
-        window->close_confirmed_page = NULL;
+        window->close_confirmed = FALSE;
     }
 }
 
@@ -1037,7 +1074,7 @@ tab_view_close_page_cb (AdwTabView     *view,
 
     slot = NAUTILUS_WINDOW_SLOT (adw_tab_page_get_child (page));
 
-    if (page != window->close_confirmed_page &&
+    if (!window->close_confirmed &&
         nautilus_window_slot_close_interrupts_command (slot))
     {
         AdwDialog *dialog;
