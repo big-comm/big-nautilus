@@ -983,13 +983,11 @@ nautilus_window_show_operation_notification (NautilusWindow *window,
     adw_toast_overlay_add_toast (window->toast_overlay, toast);
 }
 
-/* Asks before closing ends a command that a terminal runs. Returns: the
- * dialog, which answers "close" or "cancel". */
-static AdwDialog *
-ask_to_end_running_command (NautilusWindow *window,
-                            const char     *heading,
-                            const char     *body,
-                            const char     *close_label)
+AdwDialog *
+nautilus_window_ask_to_end_running_command (NautilusWindow *window,
+                                            const char     *heading,
+                                            const char     *body,
+                                            const char     *close_label)
 {
     AdwAlertDialog *dialog = ADW_ALERT_DIALOG (adw_alert_dialog_new (heading, body));
 
@@ -1045,10 +1043,10 @@ tab_view_close_page_cb (AdwTabView     *view,
         AdwDialog *dialog;
 
         adw_tab_view_set_selected_page (view, page);
-        dialog = ask_to_end_running_command (window,
-                                             _T ("Close Tab?"),
-                                             _T ("Closing this tab ends the command still running in its terminal."),
-                                             _T ("Close _Tab"));
+        dialog = nautilus_window_ask_to_end_running_command (window,
+                                                             _T ("Close Tab?"),
+                                                             _T ("Closing this tab ends the command still running in its terminal."),
+                                                             _T ("Close _Tab"));
         g_signal_connect_object (dialog, "response",
                                  G_CALLBACK (close_tab_response_cb), page,
                                  G_CONNECT_DEFAULT);
@@ -1612,6 +1610,22 @@ close_window_response_cb (AdwAlertDialog *dialog,
     }
 }
 
+gboolean
+nautilus_window_close_interrupts_command (NautilusWindow *window)
+{
+    g_return_val_if_fail (NAUTILUS_IS_WINDOW (window), FALSE);
+
+    for (GList *l = window->slots; l != NULL; l = l->next)
+    {
+        if (nautilus_window_slot_close_interrupts_command (l->data))
+        {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
 static gboolean
 nautilus_window_close_request (GtkWindow *gtk_window)
 {
@@ -1622,23 +1636,20 @@ nautilus_window_close_request (GtkWindow *gtk_window)
         return TRUE;
     }
 
-    for (GList *l = window->slots; l != NULL; l = l->next)
+    if (nautilus_window_close_interrupts_command (window))
     {
-        if (nautilus_window_slot_close_interrupts_command (l->data))
-        {
-            AdwDialog *dialog =
-                ask_to_end_running_command (window,
-                                            _T ("Close Window?"),
-                                            _T ("Closing this window ends what is still running in its terminals."),
-                                            _T ("Close _Window"));
+        AdwDialog *dialog =
+            nautilus_window_ask_to_end_running_command (window,
+                                                        _T ("Close Window?"),
+                                                        _T ("Closing this window ends what is still running in its terminals."),
+                                                        _T ("Close _Window"));
 
-            g_set_weak_pointer (&window->close_window_dialog, dialog);
-            g_signal_connect_object (dialog, "response",
-                                     G_CALLBACK (close_window_response_cb), window,
-                                     G_CONNECT_DEFAULT);
+        g_set_weak_pointer (&window->close_window_dialog, dialog);
+        g_signal_connect_object (dialog, "response",
+                                 G_CALLBACK (close_window_response_cb), window,
+                                 G_CONNECT_DEFAULT);
 
-            return TRUE;
-        }
+        return TRUE;
     }
 
     nautilus_window_close (window);

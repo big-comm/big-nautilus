@@ -47,6 +47,16 @@ typedef gboolean (* NautilusWindowGoToCallback) (NautilusWindow *window,
 NautilusWindow * nautilus_window_new                  (void);
 void             nautilus_window_close                (NautilusWindow    *window);
 
+/* Whether closing @window ends a command that one of its terminals runs.
+ * nautilus_window_close() does not ask: whoever closes for the user does. */
+gboolean         nautilus_window_close_interrupts_command (NautilusWindow *window);
+/* Asks in @window before such a command is ended. Returns: (transfer none):
+ * the dialog, which answers "close" or "cancel". */
+AdwDialog *      nautilus_window_ask_to_end_running_command (NautilusWindow *window,
+                                                             const char     *heading,
+                                                             const char     *body,
+                                                             const char     *close_label);
+
 void nautilus_window_open_location_full               (NautilusWindow     *window,
                                                        GFile              *location,
                                                        NautilusOpenFlags   flags,

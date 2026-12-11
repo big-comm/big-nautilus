@@ -65,6 +65,7 @@
 #include "nautilus-signaller.h"
 #include "nautilus-tag-colors.h"
 #include "nautilus-tag-manager.h"
+#include "nautilus-terminal-widget.h"
 #include "nautilus-localsearch-utilities.h"
 #include "nautilus-trash-monitor.h"
 #include "nautilus-ui-utilities.h"
@@ -100,6 +101,9 @@ struct _NautilusApplication
     guint dbus_location_update_timeout_id;
 
     NautilusWindow *last_active_window;
+
+    /* The question asked before quitting, while it is open. */
+    AdwDialog *quit_dialog; /* weak reference */
 };
 
 G_DEFINE_FINAL_TYPE (NautilusApplication, nautilus_application, ADW_TYPE_APPLICATION)
@@ -475,6 +479,7 @@ nautilus_application_finalize (GObject *object)
     g_clear_object (&self->bookmark_list);
 
     g_clear_weak_pointer (&self->last_active_window);
+    g_clear_weak_pointer (&self->quit_dialog);
 
     g_list_free (self->windows);
 
@@ -661,25 +666,74 @@ action_kill (GSimpleAction *action,
 }
 
 static void
+close_all_windows (NautilusApplication *self)
+{
+    /* A copy: destroying a window takes it out of the list. */
+    g_autoptr (GList) windows = g_list_copy (self->windows);
+
+    for (GList *l = windows; l != NULL; l = l->next)
+    {
+        nautilus_window_close (l->data);
+    }
+}
+
+static void
+quit_response_cb (AdwAlertDialog      *dialog,
+                  const char          *response,
+                  NautilusApplication *self)
+{
+    if (g_strcmp0 (response, "close") == 0)
+    {
+        close_all_windows (self);
+    }
+}
+
+static void
 action_quit (GSimpleAction *action,
              GVariant      *parameter,
              gpointer       user_data)
 {
     NautilusApplication *self = NAUTILUS_APPLICATION (user_data);
-    GList *windows, *l;
+    GtkWindow *active_window = gtk_application_get_active_window (GTK_APPLICATION (self));
+    NautilusWindow *asked_window = NULL;
+    AdwDialog *dialog;
 
-    windows = nautilus_application_get_windows (self);
-    /* make a copy, since the original list will be modified when destroying
-     * a window, making this list invalid */
-    windows = g_list_copy (windows);
-    for (l = windows; l != NULL; l = l->next)
+    if (self->quit_dialog != NULL)
     {
-        /* As its close button does: a window asks before it ends a command
-         * running in one of its terminals. */
-        gtk_window_close (GTK_WINDOW (l->data));
+        return;
     }
 
-    g_list_free (windows);
+    for (GList *l = self->windows; l != NULL && asked_window == NULL; l = l->next)
+    {
+        if (nautilus_window_close_interrupts_command (l->data))
+        {
+            asked_window = l->data;
+        }
+    }
+
+    if (asked_window == NULL)
+    {
+        close_all_windows (self);
+        return;
+    }
+
+    /* One question for all the windows, answered before any of them closes,
+     * and asked where the user is rather than in a window that may be
+     * minimized. */
+    if (NAUTILUS_IS_WINDOW (active_window))
+    {
+        asked_window = NAUTILUS_WINDOW (active_window);
+    }
+
+    dialog = nautilus_window_ask_to_end_running_command (asked_window,
+                                                         _T ("Quit?"),
+                                                         _T ("Quitting ends what is still running in the terminals."),
+                                                         _T ("_Quit"));
+    g_set_weak_pointer (&self->quit_dialog, dialog);
+    g_signal_connect_object (dialog, "response",
+                             G_CALLBACK (quit_response_cb), self,
+                             G_CONNECT_DEFAULT);
+    gtk_window_present (GTK_WINDOW (asked_window));
 }
 
 static const GActionEntry app_entries[] =

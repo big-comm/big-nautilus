@@ -754,6 +754,71 @@ test_closing_asks_while_command_runs (void)
     g_assert_cmpint (g_rmdir (root), ==, 0);
 }
 
+/* Quitting ends what runs in every window, so it asks once, before any window
+ * closes, and a refusal keeps them all. */
+static void
+test_quitting_asks_while_command_runs (void)
+{
+    g_autofree char *root = g_dir_make_tmp ("nautilus-terminal-quit-XXXXXX", NULL);
+    g_autofree char *started_path = g_build_filename (root, "started", NULL);
+    g_autoptr (GFile) location = g_file_new_for_path (root);
+    GActionGroup *application = G_ACTION_GROUP (g_application_get_default ());
+    NautilusWindow *busy_window = nautilus_window_new ();
+    NautilusWindow *idle_window = nautilus_window_new ();
+    NautilusWindow *lone_window;
+    NautilusWindow *asked_window;
+
+    g_object_ref_sink (busy_window);
+    g_object_ref_sink (idle_window);
+    gtk_window_present (GTK_WINDOW (busy_window));
+    nautilus_window_open_location_full (busy_window, location, 0, NULL);
+    gtk_window_present (GTK_WINDOW (idle_window));
+    nautilus_window_open_location_full (idle_window, location, 0, NULL);
+    spin_main_context (100);
+    run_command_in_terminal (get_active_slot (busy_window), started_path);
+
+    g_action_group_activate_action (application, "quit", NULL);
+    spin_main_context (300);
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (busy_window)));
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (idle_window)));
+    asked_window = adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (busy_window)) != NULL
+                   ? busy_window
+                   : idle_window;
+    answer_close_question (asked_window, "_Cancel");
+    g_assert_null (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (busy_window)));
+    g_assert_null (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (idle_window)));
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (busy_window)));
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (idle_window)));
+
+    g_action_group_activate_action (application, "quit", NULL);
+    spin_main_context (300);
+    g_assert_nonnull (gtk_window_get_application (GTK_WINDOW (idle_window)));
+    answer_close_question (asked_window, "_Quit");
+    /* A window that closed has left the application. */
+    g_assert_null (gtk_window_get_application (GTK_WINDOW (busy_window)));
+    g_assert_null (gtk_window_get_application (GTK_WINDOW (idle_window)));
+
+    g_object_unref (busy_window);
+    g_object_unref (idle_window);
+
+    /* With nothing running, a dialog open in a window does not hold it. */
+    lone_window = nautilus_window_new ();
+    g_object_ref_sink (lone_window);
+    gtk_window_present (GTK_WINDOW (lone_window));
+    nautilus_window_open_location_full (lone_window, location, 0, NULL);
+    spin_main_context (100);
+    nautilus_window_show_about_dialog (lone_window);
+    spin_main_context (300);
+    g_assert_nonnull (adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (lone_window)));
+    g_action_group_activate_action (application, "quit", NULL);
+    spin_main_context (300);
+    g_assert_null (gtk_window_get_application (GTK_WINDOW (lone_window)));
+
+    g_object_unref (lone_window);
+    spin_main_context (100);
+    g_assert_cmpint (g_rmdir (root), ==, 0);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -819,6 +884,8 @@ main (int   argc,
                      test_shell_start_keeps_virtual_location);
     g_test_add_func ("/terminal/closing-asks-while-command-runs",
                      test_closing_asks_while_command_runs);
+    g_test_add_func ("/terminal/quitting-asks-while-command-runs",
+                     test_quitting_asks_while_command_runs);
     g_test_add_func ("/terminal/remote-command-delays-directory-change",
                      test_remote_command_delays_directory_change);
 

@@ -207,3 +207,15 @@ msgstr ""
 #: src/nautilus-window.c
 msgid "Close _Window"
 msgstr ""
+
+#: src/nautilus-application.c
+msgid "Quit?"
+msgstr ""
+
+#: src/nautilus-application.c
+msgid "Quitting ends what is still running in the terminals."
+msgstr ""
+
+#: src/nautilus-application.c
+msgid "_Quit"
+msgstr ""

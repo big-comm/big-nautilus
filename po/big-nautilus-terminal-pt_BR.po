@@ -205,3 +205,15 @@ msgstr "Fechar esta janela encerra o que ainda está em execução nos terminais
 #: src/nautilus-window.c
 msgid "Close _Window"
 msgstr "Fechar _janela"
+
+#: src/nautilus-application.c
+msgid "Quit?"
+msgstr "Sair?"
+
+#: src/nautilus-application.c
+msgid "Quitting ends what is still running in the terminals."
+msgstr "Sair encerra o que ainda está em execução nos terminais."
+
+#: src/nautilus-application.c
+msgid "_Quit"
+msgstr "_Sair"
