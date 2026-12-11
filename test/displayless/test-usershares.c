@@ -344,6 +344,7 @@ test_name_taken_by_any_case (void)
     g_assert_true (nautilus_usershares_name_taken (shares, "HENRY Ⅷ", NULL));
     g_assert_false (nautilus_usershares_name_taken (shares, "HENRY Ⅷ", "Henry ⅷ"));
     g_assert_true (nautilus_usershares_name_taken (shares, "STRASSE", "Straße"));
+    g_assert_false (nautilus_usershares_name_taken (shares, "Straße", "Straße"));
     g_assert_false (nautilus_usershares_name_taken (shares, "Henry", NULL));
 
     g_clear_object (&shares);

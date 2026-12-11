@@ -497,6 +497,13 @@ nautilus_usershares_name_taken (NautilusUsershares *self,
     g_autofree char *own_folded = own_name != NULL ? g_utf8_casefold (own_name, -1) : NULL;
     guint shares = self->names != NULL ? GPOINTER_TO_UINT (g_hash_table_lookup (self->names, folded)) : 0;
 
+    /* A share that folds like the unchanged one is another name to Samba,
+     * or the two would not both exist. */
+    if (g_strcmp0 (name, own_name) == 0)
+    {
+        return FALSE;
+    }
+
     /* The folder's own share is one of them. */
     if (own_folded != NULL && g_str_equal (folded, own_folded))
     {
