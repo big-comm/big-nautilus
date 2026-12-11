@@ -744,7 +744,8 @@ action_ssh_disconnect (GSimpleAction *action,
     switch_to_local_terminal (self);
 }
 
-static void terminal_search_update_regex (NautilusTerminalWidget *self);
+static void terminal_search_find (NautilusTerminalWidget *self,
+                                  gboolean                backward);
 static void terminal_search_set_visible (NautilusTerminalWidget *self,
                                          gboolean                visible);
 
@@ -764,9 +765,7 @@ action_search_next (GSimpleAction *action,
                     GVariant      *parameter,
                     gpointer       user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
-    vte_terminal_search_find_next (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
@@ -774,9 +773,7 @@ action_search_prev (GSimpleAction *action,
                     GVariant      *parameter,
                     gpointer       user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
-    vte_terminal_search_find_previous (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), TRUE);
 }
 
 static void
@@ -1838,7 +1835,9 @@ install_drop_target (NautilusTerminalWidget *self,
 
 /* ---- Scrollback search bar ---------------------------------------------- */
 
-static void
+/* Returns: whether the text of the search entry can be searched for as it is,
+ * which a regular expression that does not compile cannot. */
+static gboolean
 terminal_search_update_regex (NautilusTerminalWidget *self)
 {
     NautilusTerminalWidgetPrivate *priv = self->priv;
@@ -1856,7 +1855,7 @@ terminal_search_update_regex (NautilusTerminalWidget *self)
     if (text == NULL || *text == '\0')
     {
         vte_terminal_search_set_regex (get_active_terminal (self), NULL, 0);
-        return;
+        return TRUE;
     }
 
     is_regex = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (priv->search_regex_toggle));
@@ -1891,29 +1890,55 @@ terminal_search_update_regex (NautilusTerminalWidget *self)
     {
         g_debug ("terminal search regex error: %s", error ? error->message : "(unknown)");
         vte_terminal_search_set_regex (get_active_terminal (self), NULL, 0);
-        return;
+        return FALSE;
     }
     vte_terminal_search_set_regex (get_active_terminal (self), regex, 0);
     vte_terminal_search_set_wrap_around (get_active_terminal (self), TRUE);
+    return TRUE;
+}
+
+/* Jumps to the next or the previous match of the search entry's text, and
+ * marks the entry when that text finds nothing or is no regular expression. */
+static void
+terminal_search_find (NautilusTerminalWidget *self,
+                      gboolean                backward)
+{
+    NautilusTerminalWidgetPrivate *priv = self->priv;
+    VteTerminal *terminal = get_active_terminal (self);
+    const char *text = gtk_editable_get_text (GTK_EDITABLE (priv->search_entry));
+    gboolean found = terminal_search_update_regex (self) &&
+                     (backward
+                      ? vte_terminal_search_find_previous (terminal)
+                      : vte_terminal_search_find_next (terminal));
+
+    if (found || *text == '\0')
+    {
+        gtk_widget_remove_css_class (priv->search_entry, "error");
+        gtk_accessible_reset_state (GTK_ACCESSIBLE (priv->search_entry),
+                                    GTK_ACCESSIBLE_STATE_INVALID);
+    }
+    else
+    {
+        gtk_widget_add_css_class (priv->search_entry, "error");
+        gtk_accessible_update_state (GTK_ACCESSIBLE (priv->search_entry),
+                                     GTK_ACCESSIBLE_STATE_INVALID, GTK_ACCESSIBLE_INVALID_TRUE,
+                                     -1);
+    }
 }
 
 static void
 on_search_entry_changed (GtkSearchEntry *entry,
                          gpointer        user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
     /* Live-jump to the next match while typing. */
-    vte_terminal_search_find_next (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
 on_search_entry_activate (GtkSearchEntry *entry,
                           gpointer        user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
-    vte_terminal_search_find_next (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
@@ -1928,8 +1953,7 @@ static void
 on_search_toggle_clicked (GtkToggleButton *button,
                           gpointer         user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
@@ -1958,6 +1982,19 @@ terminal_search_set_visible (NautilusTerminalWidget *self,
             gtk_widget_grab_focus (GTK_WIDGET (t));
         }
     }
+}
+
+/* Gives a toggle of the search bar its meaning as accessible name, in place
+ * of the two characters drawn on it, which a button takes as its name. */
+static void
+name_search_toggle (GtkWidget  *toggle,
+                    const char *name)
+{
+    gtk_widget_set_tooltip_text (toggle, name);
+    gtk_accessible_reset_relation (GTK_ACCESSIBLE (toggle), GTK_ACCESSIBLE_RELATION_LABELLED_BY);
+    gtk_accessible_update_property (GTK_ACCESSIBLE (toggle),
+                                    GTK_ACCESSIBLE_PROPERTY_LABEL, name,
+                                    -1);
 }
 
 static GtkWidget *
@@ -2013,7 +2050,7 @@ build_search_bar (NautilusTerminalWidget *self)
     gtk_box_append (GTK_BOX (bar), next_btn);
 
     priv->search_case_toggle = gtk_toggle_button_new_with_label ("Aa");
-    gtk_widget_set_tooltip_text (priv->search_case_toggle, _T ("Match Case"));
+    name_search_toggle (priv->search_case_toggle, _T ("Match Case"));
     g_signal_connect_object (priv->search_case_toggle,
                              "toggled",
                              G_CALLBACK (on_search_toggle_clicked),
@@ -2022,7 +2059,7 @@ build_search_bar (NautilusTerminalWidget *self)
     gtk_box_append (GTK_BOX (bar), priv->search_case_toggle);
 
     priv->search_regex_toggle = gtk_toggle_button_new_with_label (".*");
-    gtk_widget_set_tooltip_text (priv->search_regex_toggle, _T ("Regular Expression"));
+    name_search_toggle (priv->search_regex_toggle, _T ("Regular Expression"));
     g_signal_connect_object (priv->search_regex_toggle,
                              "toggled",
                              G_CALLBACK (on_search_toggle_clicked),
