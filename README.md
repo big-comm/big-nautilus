@@ -47,19 +47,20 @@ a file operation, <kbd>Ctrl</kbd> + <kbd>W</kbd> erases a word rather than
 closing the tab, and <kbd>F9</kbd> and <kbd>F10</kbd> reach programs like
 `htop` and `mc`.
 
-Files and text dropped on the terminal are pasted at the prompt, quoted and
-never executed.
+A file dropped on the terminal is pasted at the prompt as its quoted path.
+Dropped text goes in as a paste, unquoted: a shell with bracketed paste does
+not run it until you press <kbd>Enter</kbd>.
 
-The pane is resizable, its size is remembered per session, and the font,
-size and colour scheme are configurable.
+The pane is resizable and its height is remembered, and the font, size and
+colour scheme are configurable.
 
 ![The terminal and the view following each other](docs/screenshots/terminal.png)
 
 ### Colour tags
 
-Mark a folder or file with one of eight colours. Tagged items get a coloured
-dot in the corner of the icon and an outlined badge around the name — visible
-at a glance without turning the view into a colour chart.
+Mark a folder or file with one of eight colours. Tagged items get an outlined
+badge around the name and, in the grid view, a coloured dot in the corner of
+the icon — visible at a glance without turning the view into a colour chart.
 
 Tags can be applied from the context menu or with <kbd>Ctrl</kbd> +
 <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>8</kbd>, and every way of applying one is
@@ -139,8 +140,10 @@ letter cost 130 to 330 ms, and a single letter without the daemon froze the
 window for 6.8 seconds. `test/display/search-probe.c` is the tool
 those numbers come from.
 
-The daemon is entirely optional. When it is not running, search falls back to
-the engines GNOME Files ships with, and nothing changes.
+Search works without the daemon: when it is not running, the engines GNOME
+Files ships with answer, as they do upstream. The package installs BigSearch
+and enables its user unit; `systemctl --user mask --now big-search` turns it
+off.
 
 ### Sharing folders on the network
 
@@ -226,7 +229,10 @@ gsettings set org.gnome.nautilus.terminal color-scheme 'dark'
 | `local-sync-mode` | `none`, `fm-to-term`, `term-to-fm`, `both` | `both` |
 | `ssh-auto-connect-mode` | `off`, `sync-none`, `sync-fm-to-term`, `sync-term-to-fm`, `sync-both` | `off` |
 | `visible` | whether the pane starts open | `false` |
-| `font`, `font-size`, `color-scheme` | terminal appearance | system |
+| `pane-size` | height of the pane in pixels, 100 to 4096 | `200` |
+| `font` | a font description; empty for the system monospace font | empty |
+| `font-size` | points, 6 to 72 | `12` |
+| `color-scheme` | `system`, `dark`, `light`, `solarized-dark`, `solarized-light`, `matrix`, `one-half-dark`, `one-half-light`, `monokai` | `system` |
 
 ---
 
