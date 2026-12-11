@@ -53,6 +53,11 @@ struct _NautilusTagColors
 
     char *path;
     guint save_timeout_id;
+
+    /* Whether the table holds a change the file does not. Only a write that
+     * succeeded clears it, so one that failed is made again by the next
+     * change and by the flush at shutdown. */
+    gboolean unsaved;
 };
 
 G_DEFINE_FINAL_TYPE (NautilusTagColors, nautilus_tag_colors, G_TYPE_OBJECT)
@@ -373,7 +378,10 @@ save_cb (gpointer user_data)
     if (!g_key_file_save_to_file (keyfile, self->path, &error))
     {
         g_warning ("Could not write tag colors to %s: %s", self->path, error->message);
+        return G_SOURCE_REMOVE;
     }
+
+    self->unsaved = FALSE;
 
     return G_SOURCE_REMOVE;
 }
@@ -381,6 +389,7 @@ save_cb (gpointer user_data)
 static void
 schedule_save (NautilusTagColors *self)
 {
+    self->unsaved = TRUE;
     g_clear_handle_id (&self->save_timeout_id, g_source_remove);
     self->save_timeout_id = g_timeout_add (SAVE_DELAY_MS, save_cb, self);
 }
@@ -390,12 +399,8 @@ nautilus_tag_colors_finalize (GObject *object)
 {
     NautilusTagColors *self = NAUTILUS_TAG_COLORS (object);
 
-    if (self->save_timeout_id != 0)
-    {
-        /* Do not lose the last edits on shutdown. */
-        g_clear_handle_id (&self->save_timeout_id, g_source_remove);
-        save_cb (self);
-    }
+    /* Do not lose the last edits on shutdown. */
+    nautilus_tag_colors_flush (self);
 
     for (int i = 0; i < NAUTILUS_TAG_COLOR_LAST; i++)
     {
@@ -568,7 +573,7 @@ nautilus_tag_colors_flush (NautilusTagColors *self)
 {
     g_return_if_fail (NAUTILUS_IS_TAG_COLORS (self));
 
-    if (self->save_timeout_id != 0)
+    if (self->unsaved)
     {
         g_clear_handle_id (&self->save_timeout_id, g_source_remove);
         save_cb (self);

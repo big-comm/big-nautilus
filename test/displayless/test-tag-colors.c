@@ -330,6 +330,33 @@ test_prune_drops_only_what_is_certainly_gone (void)
     g_rmdir (root);
 }
 
+/* A save that fails leaves the change in memory only, and the flush at
+ * shutdown is the last chance to write it. */
+static void
+test_failed_save_is_tried_again (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    g_autofree char *path = tags_conf_path ();
+    g_autofree char *contents = NULL;
+
+    nautilus_tag_colors_flush (colors);
+
+    /* A folder in the file's place refuses the write for any user. */
+    g_assert_cmpint (g_unlink (path), ==, 0);
+    g_assert_cmpint (g_mkdir (path, 0700), ==, 0);
+
+    nautilus_tag_colors_set_color (colors, "file:///home/u/unsaved", NAUTILUS_TAG_COLOR_GREEN);
+    g_test_expect_message (NULL, G_LOG_LEVEL_WARNING, "*Could not write tag colors*");
+    nautilus_tag_colors_flush (colors);
+    g_test_assert_expected_messages ();
+
+    g_assert_cmpint (g_rmdir (path), ==, 0);
+    nautilus_tag_colors_flush (colors);
+
+    g_assert_true (g_file_get_contents (path, &contents, NULL, NULL));
+    g_assert_nonnull (strstr (contents, "file:///home/u/unsaved"));
+}
+
 /* One line GKeyFile cannot parse makes it reject the whole file. The store
  * then starts empty, and its next save must not be what destroys the tags
  * that were in there. Runs last: it replaces the file under the singleton. */
@@ -406,6 +433,7 @@ main (int argc, char *argv[])
     g_test_add_func ("/tag-colors/has-color-follows-every-change", test_has_color_follows_every_change);
     g_test_add_func ("/tag-colors/prune-drops-only-what-is-certainly-gone",
                      test_prune_drops_only_what_is_certainly_gone);
+    g_test_add_func ("/tag-colors/failed-save-is-tried-again", test_failed_save_is_tried_again);
     g_test_add_func ("/tag-colors/unreadable-file-is-kept", test_unreadable_file_is_kept);
 
     return g_test_run ();
