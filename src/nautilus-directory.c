@@ -1022,8 +1022,8 @@ file_list_free_full (GList *list)
     g_list_free_full (list, (GDestroyNotify) g_object_unref);
 }
 
-void
-nautilus_directory_notify_files_added (GList *files)
+static void
+notify_files_added_internal (GList *files)
 {
     /* Make a list of added files in each directory. */
     g_autoptr (GHashTable) added_lists =
@@ -1094,6 +1094,23 @@ nautilus_directory_notify_files_added (GList *files)
 
     /* Invalidate count for each parent directory. */
     g_hash_table_foreach (parent_directories, (GHFunc) nautilus_directory_invalidate_count, NULL);
+}
+
+void
+nautilus_directory_notify_files_added (GList *files)
+{
+    /* A file reported as added where a tagged one was removed came back:
+     * rewritten by deleting and creating it, or restored from the trash by
+     * another program. One moved to that name is another file, which is why
+     * nautilus_directory_notify_files_moved() does not come through here. */
+    for (GList *p = files; p != NULL; p = p->next)
+    {
+        g_autofree char *uri = g_file_get_uri (p->data);
+
+        nautilus_tag_colors_file_restored (nautilus_tag_colors_get (), uri);
+    }
+
+    notify_files_added_internal (files);
 }
 
 void
@@ -1464,7 +1481,7 @@ nautilus_directory_notify_files_moved (GList *file_pairs)
     g_hash_table_foreach (parent_directories, (GHFunc) nautilus_directory_invalidate_count, NULL);
 
     /* Separate handling for brand new file objects. */
-    nautilus_directory_notify_files_added (new_files_list);
+    notify_files_added_internal (new_files_list);
 }
 
 gboolean

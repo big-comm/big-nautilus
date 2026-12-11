@@ -136,8 +136,9 @@ void nautilus_tag_colors_file_removed (NautilusTagColors *self,
 /**
  * nautilus_tag_colors_file_restored:
  *
- * Gives a file that came back -- out of the trash, by undoing its removal --
- * the tag it had when it went. Does nothing for a file not seen being removed.
+ * Gives a file that came back -- out of the trash, by undoing its removal, by
+ * being created again -- the tag it had when it went. Does nothing for a file
+ * not seen being removed.
  */
 void nautilus_tag_colors_file_restored (NautilusTagColors *self,
                                         const char        *uri);

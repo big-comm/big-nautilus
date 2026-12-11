@@ -275,6 +275,48 @@ test_unmounted_file_keeps_its_tag (void)
     untag_everything ();
 }
 
+static void
+report_removed_then_added (GFile *location)
+{
+    nautilus_file_changes_queue_file_removed (location);
+    nautilus_file_changes_queue_file_added (location);
+    nautilus_file_changes_consume_changes ();
+}
+
+/* A file removed and then reported as added came back, whoever did it: a
+ * program that rewrites by deleting and creating, another one's restore from
+ * the trash. A file moved to that name is another file. */
+static void
+test_file_added_again_gets_its_tag_back (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    const char *rewritten_uri = "file:///home/u/rewritten";
+    const char *replaced_uri = "file:///home/u/replaced";
+    g_autoptr (GFile) rewritten = g_file_new_for_uri (rewritten_uri);
+    g_autoptr (GFile) replaced = g_file_new_for_uri (replaced_uri);
+    g_autoptr (GFile) elsewhere = g_file_new_for_uri ("file:///home/u/elsewhere");
+    g_autoptr (NautilusDirectory) red = NULL;
+
+    nautilus_tag_colors_set_color (colors, rewritten_uri, NAUTILUS_TAG_COLOR_RED);
+    red = directory_for (NAUTILUS_TAG_COLOR_RED);
+    nautilus_directory_force_reload (red);
+
+    report_removed_then_added (rewritten);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, rewritten_uri), ==, NAUTILUS_TAG_COLOR_RED);
+    assert_lists (red, (const char * const []) { rewritten_uri, NULL });
+
+    /* What the user decided since then is not undone by the next rewrite. */
+    nautilus_tag_colors_set_color (colors, rewritten_uri, NAUTILUS_TAG_COLOR_NONE);
+    report_removed_then_added (rewritten);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, rewritten_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+
+    nautilus_tag_colors_set_color (colors, replaced_uri, NAUTILUS_TAG_COLOR_RED);
+    nautilus_file_changes_queue_file_removed (replaced);
+    nautilus_file_changes_queue_file_moved (elsewhere, replaced);
+    nautilus_file_changes_consume_changes ();
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, replaced_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -300,6 +342,8 @@ main (int   argc,
                      test_overwritten_member_gives_way);
     g_test_add_func ("/tag-directory/unmounted-file-keeps-its-tag",
                      test_unmounted_file_keeps_its_tag);
+    g_test_add_func ("/tag-directory/file-added-again-gets-its-tag-back",
+                     test_file_added_again_gets_its_tag_back);
 
     return g_test_run ();
 }
