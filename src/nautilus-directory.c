@@ -1157,7 +1157,8 @@ nautilus_directory_mark_files_unmounted (GList *files)
 }
 
 void
-nautilus_directory_notify_files_removed (GList *files)
+nautilus_directory_notify_files_removed (GList *files,
+                                         GList *unmounted)
 {
     /* Make a list of changed files in each directory. */
     g_autoptr (GHashTable) changed_lists =
@@ -1172,12 +1173,21 @@ nautilus_directory_notify_files_removed (GList *files)
     {
         GFile *location = p->data;
 
+        gboolean is_unmounted = FALSE;
+
+        for (GList *l = unmounted; l != NULL && !is_unmounted; l = l->next)
+        {
+            is_unmounted = g_file_equal (l->data, location);
+        }
+
         /* Drop the colour tag of a file reported as removed. Deciding this
          * by testing the filesystem would be wrong, because a tagged file on
          * an unmounted volume also fails to exist; being told about the
-         * removal leaves no room for that guess. Going to the trash counts
+         * removal leaves no room for that guess, which is why a location
+         * that went with its volume keeps the tag. Going to the trash counts
          * as a removal too, so the store keeps the tag at hand for a file
          * that is restored. */
+        if (!is_unmounted)
         {
             g_autofree char *gone_uri = g_file_get_uri (location);
 

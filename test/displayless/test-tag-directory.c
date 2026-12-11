@@ -10,6 +10,7 @@
 #include "nautilus-directory.h"
 #include "nautilus-directory-notify.h"
 #include "nautilus-file.h"
+#include "nautilus-file-changes-queue.h"
 #include "nautilus-file-utilities.h"
 #include "nautilus-tag-colors.h"
 #include "nautilus-tag-directory.h"
@@ -244,6 +245,36 @@ test_overwritten_member_gives_way (void)
     untag_everything ();
 }
 
+/* A volume that goes away takes its files out of reach, not out of existence:
+ * their tags have to be there when it is mounted again. */
+static void
+test_unmounted_file_keeps_its_tag (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    g_autoptr (GFile) held_location = g_file_new_for_uri (URI_ONE);
+    g_autoptr (GFile) unheld_location = g_file_new_for_uri (URI_TWO);
+    g_autoptr (GFile) removed_location = g_file_new_for_uri (URI_THREE);
+    g_autoptr (NautilusFile) held = nautilus_file_get (held_location);
+
+    nautilus_tag_colors_set_color (colors, URI_ONE, NAUTILUS_TAG_COLOR_RED);
+    nautilus_tag_colors_set_color (colors, URI_TWO, NAUTILUS_TAG_COLOR_RED);
+    nautilus_tag_colors_set_color (colors, URI_THREE, NAUTILUS_TAG_COLOR_RED);
+
+    nautilus_file_changes_queue_file_unmounted (held_location);
+    nautilus_file_changes_queue_file_removed (removed_location);
+    nautilus_file_changes_queue_file_unmounted (unheld_location);
+    /* Some monitors report an unmounted location as deleted too. */
+    nautilus_file_changes_queue_file_removed (unheld_location);
+    nautilus_file_changes_consume_changes ();
+
+    g_assert_true (nautilus_file_is_gone (held));
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, URI_ONE), ==, NAUTILUS_TAG_COLOR_RED);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, URI_TWO), ==, NAUTILUS_TAG_COLOR_RED);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, URI_THREE), ==, NAUTILUS_TAG_COLOR_NONE);
+
+    untag_everything ();
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -267,6 +298,8 @@ main (int   argc,
     g_test_add_func ("/tag-directory/unknown-colour-is-empty", test_unknown_colour_is_empty);
     g_test_add_func ("/tag-directory/overwritten-member-gives-way",
                      test_overwritten_member_gives_way);
+    g_test_add_func ("/tag-directory/unmounted-file-keeps-its-tag",
+                     test_unmounted_file_keeps_its_tag);
 
     return g_test_run ();
 }
