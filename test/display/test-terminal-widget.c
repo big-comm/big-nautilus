@@ -270,12 +270,16 @@ test_remote_command_delays_directory_change (void)
         NautilusTerminalSyncMode mode;
         gboolean terminal_follows;
         gboolean file_manager_follows;
+        const char *bash_profile;
     } modes[] =
     {
-        { NAUTILUS_TERMINAL_SYNC_BOTH, TRUE, TRUE },
-        { NAUTILUS_TERMINAL_SYNC_FM_TO_TERM, TRUE, FALSE },
-        { NAUTILUS_TERMINAL_SYNC_TERM_TO_FM, FALSE, TRUE },
-        { NAUTILUS_TERMINAL_SYNC_NONE, FALSE, FALSE },
+        { NAUTILUS_TERMINAL_SYNC_BOTH, TRUE, TRUE, NULL },
+        { NAUTILUS_TERMINAL_SYNC_FM_TO_TERM, TRUE, FALSE, NULL },
+        { NAUTILUS_TERMINAL_SYNC_TERM_TO_FM, FALSE, TRUE, NULL },
+        { NAUTILUS_TERMINAL_SYNC_NONE, FALSE, FALSE, NULL },
+        /* A server where PS0 is not set, as bash leaves it, and whose login
+         * file makes an unset variable an error. */
+        { NAUTILUS_TERMINAL_SYNC_BOTH, TRUE, TRUE, "unset PS0\nset -u\n" },
     };
     g_autofree char *root = g_dir_make_tmp ("nautilus-terminal-remote-XXXXXX", NULL);
     g_autofree char *stand_in_dir = g_build_filename (root, "bin", NULL);
@@ -284,6 +288,7 @@ test_remote_command_delays_directory_change (void)
     g_autofree char *second_path = g_build_filename (root, "second", NULL);
     g_autofree char *third_path = g_build_filename (root, "third", NULL);
     g_autofree char *typed_path = g_build_filename (root, "typed", NULL);
+    g_autofree char *bash_profile = g_build_filename (g_getenv ("HOME"), ".bash_profile", NULL);
     g_autofree char *first_uri = g_strconcat ("sftp://server.invalid", first_path, NULL);
     g_autofree char *second_uri = g_strconcat ("sftp://server.invalid", second_path, NULL);
     g_autofree char *third_uri = g_strconcat ("sftp://server.invalid", third_path, NULL);
@@ -333,6 +338,10 @@ test_remote_command_delays_directory_change (void)
             VteTerminal *vte;
 
             g_test_message ("remote side run by %s, sync mode %d", shell, modes[m].mode);
+            if (modes[m].bash_profile != NULL)
+            {
+                g_assert_true (g_file_set_contents (bash_profile, modes[m].bash_profile, -1, NULL));
+            }
 
             terminal = nautilus_terminal_widget_new_with_location (first_location);
             window = GTK_WINDOW (gtk_window_new ());
@@ -405,6 +414,10 @@ test_remote_command_delays_directory_change (void)
             g_object_unref (window);
             spin_main_context (100);
             g_assert_cmpint (g_unlink (typed_path), ==, 0);
+            if (modes[m].bash_profile != NULL)
+            {
+                g_assert_cmpint (g_unlink (bash_profile), ==, 0);
+            }
         }
     }
 

@@ -3261,8 +3261,8 @@ nautilus_terminal_build_remote_shell_command (const gchar *remote_path)
         /* Set at the prompt, not exported, so that a login file that
          * replaces PROMPT_COMMAND leaves no start mark without its end. A
          * prompt string is expanded twice, hence the backslashes. */
-        "case $PS0 in *vte.shell.preexec*) ;; *) shopt -q promptvars && "
-        "PS0=\"\\\\e]666;vte.shell.preexec!\\\\e\\\\\\\\\\\\\\\\\\\\r$PS0\" ;; esac'; "
+        "case ${PS0-} in *vte.shell.preexec*) ;; *) shopt -q promptvars && "
+        "PS0=\"\\\\e]666;vte.shell.preexec!\\\\e\\\\\\\\\\\\\\\\\\\\r${PS0-}\" ;; esac'; "
         "if [ -n \"${PROMPT_COMMAND:-}\" ]; then "
         "PROMPT_COMMAND=\"$_nvpc;$PROMPT_COMMAND\"; "
         "else PROMPT_COMMAND=\"$_nvpc\"; fi; "
@@ -3295,12 +3295,14 @@ nautilus_terminal_build_remote_shell_command (const gchar *remote_path)
         "'fi' "
         "'if [[ -o interactive ]]; then' "
         "'  autoload -Uz add-zsh-hook' "
+        /* The start mark is hooked at the prompt, as for bash: a startup
+         * file that empties precmd_functions leaves none without its end. */
         "'  _nautilus_vte_precmd() {' "
         "'    printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" \"$?\" \"${PWD//\\%/%25}\"' "
+        "'    add-zsh-hook preexec _nautilus_vte_preexec' "
         "'  }' "
         "'  _nautilus_vte_preexec() { printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; }' "
         "'  add-zsh-hook precmd _nautilus_vte_precmd' "
-        "'  add-zsh-hook preexec _nautilus_vte_preexec' "
         "'fi' "
         "> \"$_nvd/.zshenv\"; "
         "ZDOTDIR=$_nvd; export ZDOTDIR; fi; "
