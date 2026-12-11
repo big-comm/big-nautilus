@@ -315,6 +315,9 @@ test_file_added_again_gets_its_tag_back (void)
     nautilus_file_changes_queue_file_moved (elsewhere, replaced);
     nautilus_file_changes_consume_changes ();
     g_assert_cmpint (nautilus_tag_colors_get_color (colors, replaced_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+
+    report_removed_then_added (replaced);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, replaced_uri), ==, NAUTILUS_TAG_COLOR_NONE);
 }
 
 int

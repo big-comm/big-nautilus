@@ -682,6 +682,7 @@ nautilus_tag_colors_move (NautilusTagColors *self,
 {
     g_autoptr (GPtrArray) inside = NULL;
     g_autofree char *old_prefix = NULL;
+    g_autofree char *new_prefix = NULL;
     NautilusTagColor color;
     GHashTableIter iter;
     gpointer key;
@@ -696,10 +697,28 @@ nautilus_tag_colors_move (NautilusTagColors *self,
         return;
     }
 
-    /* Out of the trash and back where it was. */
+    new_prefix = g_str_has_suffix (new_uri, "/")
+                 ? g_strdup (new_uri)
+                 : g_strconcat (new_uri, "/", NULL);
+
     if (g_str_has_prefix (old_uri, "trash:"))
     {
+        /* Out of the trash and back where it was. */
         nautilus_tag_colors_file_restored (self, new_uri);
+    }
+    else
+    {
+        /* Another file than the one removed at that name, or inside it: a
+         * later rewrite of what arrives must not restore that one's tag. */
+        g_hash_table_remove (self->removed, new_uri);
+        g_hash_table_iter_init (&iter, self->removed);
+        while (g_hash_table_iter_next (&iter, &key, NULL))
+        {
+            if (g_str_has_prefix (key, new_prefix))
+            {
+                g_hash_table_iter_remove (&iter);
+            }
+        }
     }
 
     /* "report.odt" renamed to "report.odt~" is an editor putting the old
@@ -741,8 +760,7 @@ nautilus_tag_colors_move (NautilusTagColors *self,
     {
         const char *inside_uri = g_ptr_array_index (inside, i);
         NautilusTagColor inside_color = nautilus_tag_colors_get_color (self, inside_uri);
-        g_autofree char *moved_uri = g_strconcat (new_uri,
-                                                  g_str_has_suffix (new_uri, "/") ? "" : "/",
+        g_autofree char *moved_uri = g_strconcat (new_prefix,
                                                   inside_uri + strlen (old_prefix),
                                                   NULL);
 

@@ -213,6 +213,28 @@ test_restored_file_gets_its_tag_back (void)
     nautilus_tag_colors_move (colors, "file:///home/u/elsewhere", "file:///home/u/deleted");
     g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/deleted"),
                      ==, NAUTILUS_TAG_COLOR_NONE);
+
+    /* Nor does the file that arrived get that tag when it is written again. */
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/deleted");
+    nautilus_tag_colors_file_restored (colors, "file:///home/u/deleted");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/deleted"),
+                     ==, NAUTILUS_TAG_COLOR_NONE);
+
+    /* The same for what was inside a removed folder another one replaced. */
+    nautilus_tag_colors_set_color (colors, "file:///home/u/gone/a", NAUTILUS_TAG_COLOR_GREEN);
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/gone/a");
+    nautilus_tag_colors_move (colors, "file:///home/u/other", "file:///home/u/gone");
+    nautilus_tag_colors_file_restored (colors, "file:///home/u/gone/a");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/gone/a"),
+                     ==, NAUTILUS_TAG_COLOR_NONE);
+
+    /* A removal reported twice, by the operation and by the file monitor. */
+    nautilus_tag_colors_set_color (colors, "file:///home/u/twice", NAUTILUS_TAG_COLOR_GREEN);
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/twice");
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/twice");
+    nautilus_tag_colors_file_restored (colors, "file:///home/u/twice");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/twice"),
+                     ==, NAUTILUS_TAG_COLOR_GREEN);
 }
 
 /* An editor that keeps a backup renames the document to "name~" and writes
