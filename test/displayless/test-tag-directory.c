@@ -320,6 +320,35 @@ test_file_added_again_gets_its_tag_back (void)
     g_assert_cmpint (nautilus_tag_colors_get_color (colors, replaced_uri), ==, NAUTILUS_TAG_COLOR_NONE);
 }
 
+/* A file that had the name of a trashed one for a while took nothing from it:
+ * the trashed file is restored with its tag. */
+static void
+test_trashed_file_keeps_its_tag_through_a_namesake (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    const char *trashed_uri = "file:///home/u/trashed";
+    g_autoptr (GFile) trashed = g_file_new_for_uri (trashed_uri);
+    g_autoptr (GFile) in_trash = g_file_new_for_uri ("trash:///trashed");
+    g_autoptr (GFile) other = g_file_new_for_uri ("file:///home/u/other");
+
+    nautilus_tag_colors_set_color (colors, trashed_uri, NAUTILUS_TAG_COLOR_RED);
+    nautilus_file_changes_queue_file_removed (trashed);
+    nautilus_file_changes_consume_changes ();
+
+    nautilus_file_changes_queue_file_moved (other, trashed);
+    nautilus_file_changes_consume_changes ();
+    report_removed_then_added (trashed);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, trashed_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+    nautilus_file_changes_queue_file_moved (trashed, other);
+    nautilus_file_changes_consume_changes ();
+
+    nautilus_file_changes_queue_file_moved (in_trash, trashed);
+    nautilus_file_changes_consume_changes ();
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, trashed_uri), ==, NAUTILUS_TAG_COLOR_RED);
+
+    untag_everything ();
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -347,6 +376,8 @@ main (int   argc,
                      test_unmounted_file_keeps_its_tag);
     g_test_add_func ("/tag-directory/file-added-again-gets-its-tag-back",
                      test_file_added_again_gets_its_tag_back);
+    g_test_add_func ("/tag-directory/trashed-file-keeps-its-tag-through-a-namesake",
+                     test_trashed_file_keeps_its_tag_through_a_namesake);
 
     return g_test_run ();
 }

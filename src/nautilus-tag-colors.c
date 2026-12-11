@@ -25,6 +25,11 @@
 /* Well after startup, when nothing waits on the disk any more. */
 #define PRUNE_DELAY_SECONDS 60
 
+/* Beside the colour of a removed file: another file was moved to its name
+ * since, so a file created there is not the removed one coming back. */
+#define REMOVED_NAME_TAKEN (1u << 8)
+G_STATIC_ASSERT (NAUTILUS_TAG_COLOR_LAST <= REMOVED_NAME_TAKEN);
+
 struct _NautilusTagColors
 {
     GObject parent_instance;
@@ -38,7 +43,8 @@ struct _NautilusTagColors
      * translated colour name is used instead. */
     char *names[NAUTILUS_TAG_COLOR_LAST];
 
-    /* URI -> colour of files removed during this session. Trashing a file
+    /* URI -> colour of files removed during this session, with
+     * REMOVED_NAME_TAKEN once another file was moved there. Trashing a file
      * removes it too, and it may come back: the tag is then put back with it.
      * Not saved. */
     GHashTable *removed;
@@ -686,6 +692,7 @@ nautilus_tag_colors_move (NautilusTagColors *self,
     NautilusTagColor color;
     GHashTableIter iter;
     gpointer key;
+    gpointer value;
     gboolean changed = FALSE;
 
     g_return_if_fail (NAUTILUS_IS_TAG_COLORS (self));
@@ -709,14 +716,16 @@ nautilus_tag_colors_move (NautilusTagColors *self,
     else
     {
         /* Another file than the one removed at that name, or inside it: a
-         * later rewrite of what arrives must not restore that one's tag. */
-        g_hash_table_remove (self->removed, new_uri);
+         * later rewrite of what arrives must not restore that one's tag. The
+         * removed file may still come out of the trash. */
         g_hash_table_iter_init (&iter, self->removed);
-        while (g_hash_table_iter_next (&iter, &key, NULL))
+        while (g_hash_table_iter_next (&iter, &key, &value))
         {
-            if (g_str_has_prefix (key, new_prefix))
+            if (g_str_equal (key, new_uri) || g_str_has_prefix (key, new_prefix))
             {
-                g_hash_table_iter_remove (&iter);
+                g_hash_table_iter_replace (&iter,
+                                           GUINT_TO_POINTER (GPOINTER_TO_UINT (value) |
+                                                             REMOVED_NAME_TAKEN));
             }
         }
     }
@@ -815,10 +824,27 @@ nautilus_tag_colors_file_restored (NautilusTagColors *self,
      * is the newer decision. */
     if (nautilus_tag_colors_get_color (self, uri) == NAUTILUS_TAG_COLOR_NONE)
     {
-        nautilus_tag_colors_set_color (self, uri, GPOINTER_TO_UINT (value));
+        nautilus_tag_colors_set_color (self, uri,
+                                       GPOINTER_TO_UINT (value) & ~REMOVED_NAME_TAKEN);
     }
 
     g_hash_table_remove (self->removed, uri);
+}
+
+void
+nautilus_tag_colors_file_created (NautilusTagColors *self,
+                                  const char        *uri)
+{
+    gpointer value;
+
+    g_return_if_fail (NAUTILUS_IS_TAG_COLORS (self));
+    g_return_if_fail (uri != NULL);
+
+    if (g_hash_table_lookup_extended (self->removed, uri, NULL, &value) &&
+        (GPOINTER_TO_UINT (value) & REMOVED_NAME_TAKEN) == 0)
+    {
+        nautilus_tag_colors_file_restored (self, uri);
+    }
 }
 
 /* Whether the file behind @uri is known to be gone for good, as opposed to

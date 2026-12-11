@@ -136,12 +136,22 @@ void nautilus_tag_colors_file_removed (NautilusTagColors *self,
 /**
  * nautilus_tag_colors_file_restored:
  *
- * Gives a file that came back -- out of the trash, by undoing its removal, by
- * being created again -- the tag it had when it went. Does nothing for a file
- * not seen being removed.
+ * Gives a file that came back, out of the trash or by undoing its removal,
+ * the tag it had when it went. Does nothing for a file not seen being removed.
  */
 void nautilus_tag_colors_file_restored (NautilusTagColors *self,
                                         const char        *uri);
+
+/**
+ * nautilus_tag_colors_file_created:
+ *
+ * The same for a file reported as created where one was removed, which is how
+ * a program that rewrites by deleting and creating looks. Does nothing once
+ * another file was moved to that name: what is created there is then that
+ * file, not the removed one.
+ */
+void nautilus_tag_colors_file_created (NautilusTagColors *self,
+                                       const char        *uri);
 
 /**
  * nautilus_tag_colors_prune:

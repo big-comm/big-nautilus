@@ -1107,7 +1107,7 @@ nautilus_directory_notify_files_added (GList *files)
     {
         g_autofree char *uri = g_file_get_uri (p->data);
 
-        nautilus_tag_colors_file_restored (nautilus_tag_colors_get (), uri);
+        nautilus_tag_colors_file_created (nautilus_tag_colors_get (), uri);
     }
 
     notify_files_added_internal (files);
