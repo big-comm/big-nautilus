@@ -248,6 +248,8 @@ test_cwd_uri (void)
     assert_cwd_uri ("file://host.example/tmp/nv%20100%25/a%2520b%23c", "/tmp/nv 100%/a%20b#c", "host.example");
     /* Not a folder of anyone's. */
     assert_cwd_uri ("sftp://server.example/srv", NULL, NULL);
+    /* Nor one that says where it is. */
+    assert_cwd_uri ("file:relative/folder", NULL, NULL);
 }
 
 static void
