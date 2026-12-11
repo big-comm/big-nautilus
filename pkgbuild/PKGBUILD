@@ -11,9 +11,9 @@ pkgbase=big-nautilus
 pkgname=big-nautilus
 pkgdesc="File manager for BigLinux - GNOME Files with an embedded terminal, colour tags and more"
 pkgver=51.1
-pkgrel=4
-conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
-provides=('nautilus')
+pkgrel=5
+conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal' 'libnautilus-extension')
+provides=('nautilus' "libnautilus-extension=${pkgver}" 'libnautilus-extension.so')
 replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
 url="https://github.com/big-comm/${pkgname}"
 arch=(x86_64)
@@ -90,19 +90,15 @@ build() {
 }
 
 package() {
-  depends+=(libnautilus-extension.so)
   groups=(gnome)
 
   meson install -C build --destdir "$pkgdir"
 
-  # The extension library and its API reference are the ones GNOME Files
-  # builds, unchanged, and the libnautilus-extension packages own these paths.
-  rm -r "$pkgdir"/usr/include \
-    "$pkgdir"/usr/lib/girepository-1.0 \
-    "$pkgdir"/usr/lib/libnautilus-extension.so* \
-    "$pkgdir"/usr/lib/pkgconfig \
-    "$pkgdir"/usr/share/doc \
-    "$pkgdir"/usr/share/gir-1.0
+  # The extension library ships from this package, in place of
+  # libnautilus-extension: this tree changes the library's code. The API
+  # reference is the one GNOME Files builds, which libnautilus-extension-docs
+  # installs at the same path.
+  rm -r "$pkgdir"/usr/share/doc
 }
 
 # vim:set sw=2 sts=-1 et:
