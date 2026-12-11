@@ -24,10 +24,10 @@
 #endif
 #define PKEXEC_COMMAND "/usr/bin/pkexec"
 /* Sets or reports the Samba password of the account that runs it through
- * pkexec, and no other (biglinux-improve-compatibility). */
-#define PASSWORD_HELPER "/usr/lib/biglinux-improve-compatibility/samba-password"
+ * pkexec, and no other (biglinux-settings-samba). */
+#define PASSWORD_HELPER "/usr/lib/biglinux-settings-samba/samba-password"
 #define SAMBA_UNIT "smb.service"
-/* biglinux-improve-compatibility's target: it starts nmb beside smb, so a
+/* biglinux-settings-samba's target: it starts nmb beside smb, so a
  * shared folder also shows in Windows' network list. */
 #define SHARES_TARGET "biglinux-samba-shares.target"
 

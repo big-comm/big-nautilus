@@ -96,10 +96,10 @@ msgstr "Lykilorðið var ekki stillt: lykilorð kerfisstjóra var ekki gefið up
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Þessi tölva getur ekki stillt lykilorð fyrir deildar möppur. Uppfærðu "
-"biglinux-improve-compatibility."
+"biglinux-settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c

@@ -93,10 +93,10 @@ msgstr "Parooli ei määratud: administraatori parooli ei sisestatud."
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "See arvuti ei saa jagatud kaustadele parooli määrata. Uuenda biglinux-"
-"improve-compatibility."
+"settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c

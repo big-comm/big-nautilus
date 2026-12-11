@@ -100,10 +100,10 @@ msgstr ""
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Este equipo no puede establecer una contraseña para carpetas compartidas. "
-"Actualiza biglinux-improve-compatibility."
+"Actualiza biglinux-settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c

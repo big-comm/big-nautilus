@@ -87,8 +87,8 @@ msgstr "无法设置密码：未输入管理员密码。"
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
-msgstr "此计算机无法为共享文件夹设置密码。请更新 biglinux-improve-compatibility。"
+"settings-samba."
+msgstr "此计算机无法为共享文件夹设置密码。请更新 biglinux-settings-samba。"
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c

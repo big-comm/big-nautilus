@@ -227,7 +227,7 @@ refresh (ShareDialog *self)
     /* Without the helper, a share that is not public would open for nobody. */
     if (no_helper && !self->applying)
     {
-        password_problem = _("This computer cannot set a password for shared folders. Update biglinux-improve-compatibility.");
+        password_problem = _("This computer cannot set a password for shared folders. Update biglinux-settings-samba.");
     }
     gtk_label_set_text (self->password_refusal, password_problem != NULL ? password_problem : "");
     gtk_widget_set_visible (self->password_refusal_row, password_problem != NULL);
@@ -424,7 +424,7 @@ on_password_set (GObject      *source_object,
         }
         else if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
         {
-            message = g_strdup (_("This computer cannot set a password for shared folders. Update biglinux-improve-compatibility."));
+            message = g_strdup (_("This computer cannot set a password for shared folders. Update biglinux-settings-samba."));
         }
         else
         {

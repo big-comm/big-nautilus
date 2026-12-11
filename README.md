@@ -153,7 +153,7 @@ network, whether others may change files, and whether anyone on the network
 may open it without a password. A folder that is not public opens with this
 account's user name and its Samba password, which the dialog asks for when the
 account has none yet and sets through
-`/usr/lib/biglinux-improve-compatibility/samba-password`. Shared folders wear
+`/usr/lib/biglinux-settings-samba/samba-password`. Shared folders wear
 the shared emblem, and the dialog shows the `smb://` and Windows addresses to
 open the folder from.
 

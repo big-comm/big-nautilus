@@ -59,7 +59,7 @@ depends=(
 )
 optdepends=(
   'manjaro-settings-samba: share folders on the network'
-  'biglinux-improve-compatibility>=26.12.08_1-0322: set the Samba password of folders that are not public'
+  'biglinux-settings-samba: set the Samba password of folders that are not public'
 )
 makedepends=(
   appstream

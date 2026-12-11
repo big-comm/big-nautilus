@@ -95,10 +95,10 @@ msgstr "Не вдалося задати пароль: пароль адміні
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid ""
 "This computer cannot set a password for shared folders. Update biglinux-"
-"improve-compatibility."
+"settings-samba."
 msgstr ""
 "Цей комп'ютер не може задати пароль для спільних тек. Оновіть biglinux-"
-"improve-compatibility."
+"settings-samba."
 
 #. Translators: %s is why, in the words of pkexec or of Samba's tools.
 #: extensions/sharing/nautilus-sharing-dialog.c
