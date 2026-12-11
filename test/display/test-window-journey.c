@@ -264,9 +264,12 @@ test_terminal_follows_both_ways (NautilusWindow *window)
 {
     NautilusWindowSlot *slot = active_slot (window);
     g_autoptr (GFile) sub = g_file_new_for_path (subfolder);
+    g_autoptr (GSettings) settings = g_settings_new ("org.gnome.nautilus.terminal");
     TerminalAt terminal_at;
     SlotAt slot_at = { window, folder };
     VteTerminal *vte;
+    GtkWidget *paned;
+    GtkWidget *focus;
 
     g_assert_true (gtk_widget_activate_action (GTK_WIDGET (slot), "slot.toggle-terminal", NULL));
     spin (200);
@@ -287,9 +290,26 @@ test_terminal_follows_both_ways (NautilusWindow *window)
     vte_terminal_feed_child (vte, "cd ..\r", -1);
     wait_for (slot_is_at, &slot_at, 15, "the view to follow the shell");
 
+    /* Hidden while in use, the terminal hands the keyboard back to the file
+     * view and keeps the height it had. */
+    paned = gtk_widget_get_first_child (GTK_WIDGET (slot));
+    g_assert_true (GTK_IS_PANED (paned));
+    gtk_paned_set_position (GTK_PANED (paned), gtk_widget_get_height (paned) - 260);
+    spin (400);
+    g_assert_cmpint (g_settings_get_int (settings, "pane-size"), ==, 260);
+    g_assert_true (gtk_widget_grab_focus (GTK_WIDGET (vte)));
+    g_assert_true (gtk_root_get_focus (GTK_ROOT (window)) == GTK_WIDGET (vte));
+
     g_assert_true (gtk_widget_activate_action (GTK_WIDGET (slot), "slot.toggle-terminal", NULL));
-    spin (200);
+    spin (400);
     g_assert_false (gtk_widget_get_mapped (GTK_WIDGET (vte)));
+    focus = gtk_root_get_focus (GTK_ROOT (window));
+    g_assert_nonnull (focus);
+    g_assert_true (gtk_widget_is_ancestor (focus, GTK_WIDGET (active_view (window))));
+    /* The divider can still be moved from the keyboard, with nothing below. */
+    gtk_paned_set_position (GTK_PANED (paned), gtk_widget_get_height (paned) - 120);
+    spin (400);
+    g_assert_cmpint (g_settings_get_int (settings, "pane-size"), ==, 260);
 }
 
 static char *

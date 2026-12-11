@@ -888,7 +888,10 @@ save_terminal_pane_size (gpointer user_data)
 
     self->pane_size_save_timeout_id = 0;
 
-    if (total_height > 0 && self->terminal_settings != NULL)
+    /* With the terminal hidden the divider says nothing about its height. */
+    if (total_height > 0 && self->terminal_settings != NULL &&
+        self->terminal_widget != NULL &&
+        nautilus_terminal_widget_get_visible (self->terminal_widget))
     {
         int height = CLAMP (total_height - position,
                             TERMINAL_PANE_MIN_SIZE,
@@ -3237,6 +3240,21 @@ on_terminal_visibility_changed (NautilusTerminalWidget *terminal,
     if (self->location != NULL)
     {
         nautilus_window_slot_update_title (self);
+    }
+
+    if (!visible)
+    {
+        GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (self));
+        GtkWidget *focus = root != NULL ? gtk_root_get_focus (root) : NULL;
+
+        /* GTK hands the focus of a widget that is hidden to its parent, here
+         * the paned, where the arrow keys move the divider. */
+        if (focus != NULL &&
+            (focus == self->terminal_pane_container ||
+             gtk_widget_is_ancestor (focus, GTK_WIDGET (terminal))))
+        {
+            gtk_widget_grab_focus (GTK_WIDGET (self));
+        }
     }
 }
 
