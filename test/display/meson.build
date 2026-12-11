@@ -48,6 +48,11 @@ foreach test_name, extra_args : tests
     args: args,
     env: [
       test_env,
+      # These tests make warnings fatal, and GTK warns about the Compose file
+      # of some locales (pt_BR.UTF-8) as soon as a text input is created. It
+      # picks that file by LANG, whatever LC_ALL says.
+      'LC_ALL=C.UTF-8',
+      'LANG=C.UTF-8',
       'G_TEST_BUILDDIR=@0@'.format(meson.current_build_dir()),
       'G_TEST_SRCDIR=@0@'.format(meson.current_source_dir())
     ],
