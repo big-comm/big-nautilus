@@ -73,19 +73,20 @@ test_slot_dispose_before_idle (void)
     drain_main_context ();
 }
 
-static VteTerminal *
-find_vte_terminal (GtkWidget *widget)
+static GtkWidget *
+find_widget_of_type (GtkWidget *root,
+                     GType      type)
 {
-    if (VTE_IS_TERMINAL (widget))
+    if (G_TYPE_CHECK_INSTANCE_TYPE (root, type))
     {
-        return VTE_TERMINAL (widget);
+        return root;
     }
 
-    for (GtkWidget *child = gtk_widget_get_first_child (widget);
+    for (GtkWidget *child = gtk_widget_get_first_child (root);
          child != NULL;
          child = gtk_widget_get_next_sibling (child))
     {
-        VteTerminal *found = find_vte_terminal (child);
+        GtkWidget *found = find_widget_of_type (child, type);
 
         if (found != NULL)
         {
@@ -94,6 +95,12 @@ find_vte_terminal (GtkWidget *widget)
     }
 
     return NULL;
+}
+
+static VteTerminal *
+find_vte_terminal (GtkWidget *widget)
+{
+    return VTE_TERMINAL (find_widget_of_type (widget, VTE_TYPE_TERMINAL));
 }
 
 typedef struct
@@ -429,29 +436,6 @@ get_active_slot (NautilusWindow *window)
     return slot;
 }
 
-static NautilusTerminalWidget *
-find_terminal_widget (GtkWidget *root)
-{
-    if (NAUTILUS_IS_TERMINAL_WIDGET (root))
-    {
-        return NAUTILUS_TERMINAL_WIDGET (root);
-    }
-
-    for (GtkWidget *child = gtk_widget_get_first_child (root);
-         child != NULL;
-         child = gtk_widget_get_next_sibling (child))
-    {
-        NautilusTerminalWidget *terminal = find_terminal_widget (child);
-
-        if (terminal != NULL)
-        {
-            return terminal;
-        }
-    }
-
-    return NULL;
-}
-
 static void
 test_split_pane_sync_navigation (void)
 {
@@ -494,7 +478,8 @@ test_split_pane_sync_navigation (void)
         nautilus_window_slot_toggle_terminal (slot);
         spin_main_context (100);
 
-        terminal = find_terminal_widget (GTK_WIDGET (slot));
+        terminal = NAUTILUS_TERMINAL_WIDGET (find_widget_of_type (GTK_WIDGET (slot),
+                                                                  NAUTILUS_TYPE_TERMINAL_WIDGET));
         g_assert_nonnull (terminal);
         g_assert_true (gtk_widget_activate_action (GTK_WIDGET (terminal),
                                                    "terminal.split-horizontal",
@@ -576,30 +561,6 @@ test_window_tabs_dispose_with_vte_children (void)
     drain_main_context ();
     g_assert_cmpint (g_rmdir (first_path), ==, 0);
     g_assert_cmpint (g_rmdir (second_path), ==, 0);
-}
-
-static GtkWidget *
-find_widget_of_type (GtkWidget *root,
-                     GType      type)
-{
-    if (G_TYPE_CHECK_INSTANCE_TYPE (root, type))
-    {
-        return root;
-    }
-
-    for (GtkWidget *child = gtk_widget_get_first_child (root);
-         child != NULL;
-         child = gtk_widget_get_next_sibling (child))
-    {
-        GtkWidget *found = find_widget_of_type (child, type);
-
-        if (found != NULL)
-        {
-            return found;
-        }
-    }
-
-    return NULL;
 }
 
 static GtkWidget *
