@@ -103,7 +103,6 @@ gboolean nautilus_terminal_path_is_typable (const char *path);
 char *nautilus_terminal_quote_path (const char *path);
 char *nautilus_terminal_path_from_cwd_uri (GUri  *uri,
                                            char **host);
-char *nautilus_terminal_build_remote_shell_command (const char *remote_path,
-                                                    gboolean    sync_to_file_manager);
+char *nautilus_terminal_build_remote_shell_command (const char *remote_path);
 
 G_END_DECLS

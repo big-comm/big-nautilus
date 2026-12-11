@@ -73,37 +73,17 @@ test_remote_shell_command (void)
     g_assert_cmpint (g_mkdir (remote_path, 0700), ==, 0);
     environment = g_environ_setenv (environment, "SHELL", "/bin/true", TRUE);
 
-    command = nautilus_terminal_build_remote_shell_command (remote_path, TRUE);
+    command = nautilus_terminal_build_remote_shell_command (remote_path);
     /* Says hello before the shell starts, which is how the widget learns
      * that ssh is done asking questions; each connection in its own words. */
     g_assert_nonnull (strstr (command, "]7;file:///#"));
     {
-        g_autofree char *again = nautilus_terminal_build_remote_shell_command (remote_path, TRUE);
+        g_autofree char *again = nautilus_terminal_build_remote_shell_command (remote_path);
 
         g_assert_cmpstr (command, !=, again);
     }
     /* A '%' in a folder name must reach the widget as "%25". */
     g_assert_nonnull (strstr (command, "%/%25}"));
-    {
-        char *argv[] = { "/bin/sh", "-c", command, NULL };
-
-        g_assert_true (g_spawn_sync (NULL,
-                                     argv,
-                                     environment,
-                                     G_SPAWN_DEFAULT,
-                                     NULL,
-                                     NULL,
-                                     NULL,
-                                     NULL,
-                                     &wait_status,
-                                     &error));
-    }
-    g_assert_no_error (error);
-    g_assert_true (g_spawn_check_wait_status (wait_status, &error));
-    g_assert_no_error (error);
-
-    g_clear_pointer (&command, g_free);
-    command = nautilus_terminal_build_remote_shell_command (remote_path, FALSE);
     {
         char *argv[] = { "/bin/sh", "-c", command, NULL };
 

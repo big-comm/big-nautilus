@@ -3229,8 +3229,7 @@ parse_gvfs_ssh_path (GFile  *location,
 }
 
 gchar *
-nautilus_terminal_build_remote_shell_command (const gchar *remote_path,
-                                              gboolean     sync_to_file_manager)
+nautilus_terminal_build_remote_shell_command (const gchar *remote_path)
 {
     static guint hello_serial = 0;
     g_autoptr (GString) script = g_string_new ("_nvshell=${SHELL:-/bin/sh}; ");
@@ -3250,67 +3249,63 @@ nautilus_terminal_build_remote_shell_command (const gchar *remote_path,
      * on changes only, and a remote shell without a hook says nothing else. */
     g_string_append_printf (script, "printf '\\033]7;file:///#%u\\007'; ", ++hello_serial);
 
-    if (!sync_to_file_manager)
-    {
-        g_string_append (script, "exec \"$_nvshell\" -l");
-    }
-    else
-    {
-        g_string_append (
-            script,
-            "_nvbase=${_nvshell##*/}; case \"$_nvbase\" in "
-            "bash) "
-            "_nvpc='printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
-            "\"$?\" \"${PWD//\\%/%25}\"; "
-            /* Set at the prompt, not exported, so that a login file that
-             * replaces PROMPT_COMMAND leaves no start mark without its end. A
-             * prompt string is expanded twice, hence the backslashes. */
-            "case $PS0 in *vte.shell.preexec*) ;; *) shopt -q promptvars && "
-            "PS0=\"\\\\e]666;vte.shell.preexec!\\\\e\\\\\\\\\\\\\\\\\\\\r$PS0\" ;; esac'; "
-            "if [ -n \"${PROMPT_COMMAND:-}\" ]; then "
-            "PROMPT_COMMAND=\"$_nvpc;$PROMPT_COMMAND\"; "
-            "else PROMPT_COMMAND=\"$_nvpc\"; fi; "
-            "export PROMPT_COMMAND; exec \"$_nvshell\" -l ;; "
-            "fish) exec \"$_nvshell\" -l --init-command "
-            "'function _nautilus_vte_prompt --on-event fish_prompt; "
-            "set -l _nvstatus $status; "
-            "printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
-            "$_nvstatus (string replace -a -- % %25 $PWD); end; "
-            "function _nautilus_vte_preexec --on-event fish_preexec; "
-            "printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; end' ;; "
-            "zsh) "
-            "_nvd=\"${TMPDIR:-/tmp}/nautilus-vte-${USER:-user}-$$\"; "
-            "if mkdir -m 700 \"$_nvd\"; then "
-            "if [ -n \"${ZDOTDIR+x}\" ]; then "
-            "_NAUTILUS_ORIGINAL_ZDOTDIR=$ZDOTDIR; export _NAUTILUS_ORIGINAL_ZDOTDIR; fi; "
-            /* The one file zsh reads from here. It removes itself and hands
-             * ZDOTDIR back, so the login files come from where they always
-             * did. */
-            "printf '%s\\n' "
-            "'command rm -f -- \"$ZDOTDIR/.zshenv\"; command rmdir -- \"$ZDOTDIR\"' "
-            "'if [[ -n ${_NAUTILUS_ORIGINAL_ZDOTDIR+x} ]]; then' "
-            "'  ZDOTDIR=$_NAUTILUS_ORIGINAL_ZDOTDIR' "
-            "'else' "
-            "'  unset ZDOTDIR' "
-            "'fi' "
-            "'unset _NAUTILUS_ORIGINAL_ZDOTDIR' "
-            "'if [[ -r ${ZDOTDIR:-$HOME}/.zshenv ]]; then' "
-            "'  source ${ZDOTDIR:-$HOME}/.zshenv' "
-            "'fi' "
-            "'if [[ -o interactive ]]; then' "
-            "'  autoload -Uz add-zsh-hook' "
-            "'  _nautilus_vte_precmd() {' "
-            "'    printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" \"$?\" \"${PWD//\\%/%25}\"' "
-            "'  }' "
-            "'  _nautilus_vte_preexec() { printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; }' "
-            "'  add-zsh-hook precmd _nautilus_vte_precmd' "
-            "'  add-zsh-hook preexec _nautilus_vte_preexec' "
-            "'fi' "
-            "> \"$_nvd/.zshenv\"; "
-            "ZDOTDIR=$_nvd; export ZDOTDIR; fi; "
-            "exec \"$_nvshell\" -l ;; "
-            "*) exec \"$_nvshell\" -l ;; esac");
-    }
+    /* Installed whichever side follows the other: the hooks also say when a
+     * command has the remote terminal. Whether a reported folder moves the
+     * file manager is decided where the report arrives. */
+    g_string_append (
+        script,
+        "_nvbase=${_nvshell##*/}; case \"$_nvbase\" in "
+        "bash) "
+        "_nvpc='printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
+        "\"$?\" \"${PWD//\\%/%25}\"; "
+        /* Set at the prompt, not exported, so that a login file that
+         * replaces PROMPT_COMMAND leaves no start mark without its end. A
+         * prompt string is expanded twice, hence the backslashes. */
+        "case $PS0 in *vte.shell.preexec*) ;; *) shopt -q promptvars && "
+        "PS0=\"\\\\e]666;vte.shell.preexec!\\\\e\\\\\\\\\\\\\\\\\\\\r$PS0\" ;; esac'; "
+        "if [ -n \"${PROMPT_COMMAND:-}\" ]; then "
+        "PROMPT_COMMAND=\"$_nvpc;$PROMPT_COMMAND\"; "
+        "else PROMPT_COMMAND=\"$_nvpc\"; fi; "
+        "export PROMPT_COMMAND; exec \"$_nvshell\" -l ;; "
+        "fish) exec \"$_nvshell\" -l --init-command "
+        "'function _nautilus_vte_prompt --on-event fish_prompt; "
+        "set -l _nvstatus $status; "
+        "printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
+        "$_nvstatus (string replace -a -- % %25 $PWD); end; "
+        "function _nautilus_vte_preexec --on-event fish_preexec; "
+        "printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; end' ;; "
+        "zsh) "
+        "_nvd=\"${TMPDIR:-/tmp}/nautilus-vte-${USER:-user}-$$\"; "
+        "if mkdir -m 700 \"$_nvd\"; then "
+        "if [ -n \"${ZDOTDIR+x}\" ]; then "
+        "_NAUTILUS_ORIGINAL_ZDOTDIR=$ZDOTDIR; export _NAUTILUS_ORIGINAL_ZDOTDIR; fi; "
+        /* The one file zsh reads from here. It removes itself and hands
+         * ZDOTDIR back, so the login files come from where they always
+         * did. */
+        "printf '%s\\n' "
+        "'command rm -f -- \"$ZDOTDIR/.zshenv\"; command rmdir -- \"$ZDOTDIR\"' "
+        "'if [[ -n ${_NAUTILUS_ORIGINAL_ZDOTDIR+x} ]]; then' "
+        "'  ZDOTDIR=$_NAUTILUS_ORIGINAL_ZDOTDIR' "
+        "'else' "
+        "'  unset ZDOTDIR' "
+        "'fi' "
+        "'unset _NAUTILUS_ORIGINAL_ZDOTDIR' "
+        "'if [[ -r ${ZDOTDIR:-$HOME}/.zshenv ]]; then' "
+        "'  source ${ZDOTDIR:-$HOME}/.zshenv' "
+        "'fi' "
+        "'if [[ -o interactive ]]; then' "
+        "'  autoload -Uz add-zsh-hook' "
+        "'  _nautilus_vte_precmd() {' "
+        "'    printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" \"$?\" \"${PWD//\\%/%25}\"' "
+        "'  }' "
+        "'  _nautilus_vte_preexec() { printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; }' "
+        "'  add-zsh-hook precmd _nautilus_vte_precmd' "
+        "'  add-zsh-hook preexec _nautilus_vte_preexec' "
+        "'fi' "
+        "> \"$_nvd/.zshenv\"; "
+        "ZDOTDIR=$_nvd; export ZDOTDIR; fi; "
+        "exec \"$_nvshell\" -l ;; "
+        "*) exec \"$_nvshell\" -l ;; esac");
 
     /* Read by the remote login shell, which may be fish. */
     quoted_script = nautilus_terminal_quote_path (script->str);
@@ -3351,10 +3346,7 @@ spawn_pending_ssh_connection (NautilusTerminalWidget *self)
         priv->ssh_remote_path = get_remote_path_from_sftp_gfile (priv->current_location);
     }
 
-    remote_cmd = nautilus_terminal_build_remote_shell_command (
-        priv->ssh_remote_path,
-        priv->ssh_sync_mode == NAUTILUS_TERMINAL_SYNC_BOTH ||
-        priv->ssh_sync_mode == NAUTILUS_TERMINAL_SYNC_TERM_TO_FM);
+    remote_cmd = nautilus_terminal_build_remote_shell_command (priv->ssh_remote_path);
 
     /* The host and user come percent-decoded from the URI. Without this check
      * a location like sftp://-oProxyCommand=.../ turns into an ssh option and
