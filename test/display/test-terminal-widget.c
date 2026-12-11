@@ -224,6 +224,141 @@ test_shell_start_keeps_virtual_location (void)
     spin_main_context (100);
 }
 
+/* Where the shell in @vte last said it is. */
+static char *
+reported_directory (VteTerminal *vte)
+{
+    g_autoptr (GUri) uri = vte_terminal_ref_termprop_uri (vte, VTE_TERMPROP_CURRENT_DIRECTORY_URI);
+
+    return uri != NULL ? g_uri_unescape_string (g_uri_get_path (uri), NULL) : NULL;
+}
+
+static void
+wait_for_reported_directory (VteTerminal *vte,
+                             const char  *expected_path)
+{
+    g_autofree char *path = reported_directory (vte);
+
+    for (guint i = 0; i < 200 && g_strcmp0 (path, expected_path) != 0; i++)
+    {
+        spin_main_context (50);
+        g_free (path);
+        path = reported_directory (vte);
+    }
+
+    g_assert_cmpstr (path, ==, expected_path);
+}
+
+/* Browsing on a server while a program runs in its shell: the "cd" waits for
+ * the prompt, as the keystrokes would be input to that program. ssh is stood
+ * in for by a script that runs the remote side here, with each shell the
+ * remote command knows that is installed. */
+static void
+test_remote_command_delays_directory_change (void)
+{
+    const char * const shells[] = { "bash", "zsh", "fish", NULL };
+    g_autofree char *root = g_dir_make_tmp ("nautilus-terminal-remote-XXXXXX", NULL);
+    g_autofree char *stand_in_dir = g_build_filename (root, "bin", NULL);
+    g_autofree char *stand_in = g_build_filename (stand_in_dir, "ssh", NULL);
+    g_autofree char *first_path = g_build_filename (root, "first", NULL);
+    g_autofree char *second_path = g_build_filename (root, "second", NULL);
+    g_autofree char *typed_path = g_build_filename (root, "typed", NULL);
+    g_autofree char *first_uri = g_strconcat ("sftp://server.invalid", first_path, NULL);
+    g_autofree char *second_uri = g_strconcat ("sftp://server.invalid", second_path, NULL);
+    g_autofree char *run_cat = g_strdup_printf ("cat > '%s'\r", typed_path);
+    g_autofree char *old_path = g_strdup (g_getenv ("PATH"));
+    g_autofree char *old_shell = g_strdup (g_getenv ("SHELL"));
+    g_autofree char *path_with_stand_in = g_strconcat (stand_in_dir, ":", old_path, NULL);
+    g_autoptr (GFile) first_location = g_file_new_for_uri (first_uri);
+    g_autoptr (GFile) second_location = g_file_new_for_uri (second_uri);
+
+    g_assert_nonnull (root);
+    g_assert_cmpint (g_mkdir (stand_in_dir, 0700), ==, 0);
+    g_assert_cmpint (g_mkdir (first_path, 0700), ==, 0);
+    g_assert_cmpint (g_mkdir (second_path, 0700), ==, 0);
+    g_assert_true (g_file_set_contents (stand_in,
+                                        "#!/bin/sh\n"
+                                        /* ssh does not carry it over, and with
+                                         * it the login files of this machine
+                                         * install the marks of vte.sh. */
+                                        "unset VTE_VERSION\n"
+                                        "for remote_command; do :; done\n"
+                                        "exec /bin/sh -c \"$remote_command\"\n",
+                                        -1, NULL));
+    g_assert_cmpint (g_chmod (stand_in, 0700), ==, 0);
+    g_setenv ("PATH", path_with_stand_in, TRUE);
+
+    for (guint i = 0; shells[i] != NULL; i++)
+    {
+        g_autofree char *shell = g_find_program_in_path (shells[i]);
+        g_autofree char *typed = NULL;
+        NautilusTerminalWidget *terminal;
+        GtkWindow *window;
+        VteTerminal *vte;
+
+        if (shell == NULL)
+        {
+            continue;
+        }
+
+        g_test_message ("remote side run by %s", shell);
+        g_setenv ("SHELL", shell, TRUE);
+
+        terminal = nautilus_terminal_widget_new_with_location (first_location);
+        window = GTK_WINDOW (gtk_window_new ());
+        g_object_ref_sink (window);
+        gtk_window_set_child (window, GTK_WIDGET (terminal));
+        gtk_window_present (window);
+        g_assert_true (gtk_widget_activate_action (GTK_WIDGET (terminal),
+                                                   "terminal.manual-ssh-connect",
+                                                   "(sssi)",
+                                                   "server.invalid", "", "",
+                                                   NAUTILUS_TERMINAL_SYNC_BOTH));
+        nautilus_terminal_widget_toggle_visible (terminal);
+        vte = find_vte_terminal (GTK_WIDGET (terminal));
+        g_assert_nonnull (vte);
+        wait_for_reported_directory (vte, first_path);
+
+        vte_terminal_feed_child (vte, run_cat, -1);
+        for (guint j = 0; j < 200 && !g_file_test (typed_path, G_FILE_TEST_EXISTS); j++)
+        {
+            spin_main_context (50);
+        }
+        g_assert_true (g_file_test (typed_path, G_FILE_TEST_EXISTS));
+
+        nautilus_terminal_widget_set_current_location (terminal, second_location);
+        spin_main_context (500);
+        g_assert_true (g_file_get_contents (typed_path, &typed, NULL, NULL));
+        g_assert_cmpstr (typed, ==, "");
+        g_assert_true (nautilus_terminal_widget_is_command_running (terminal));
+
+        /* End of input for cat, and the shell is back. */
+        vte_terminal_feed_child (vte, "\004", -1);
+        wait_for_reported_directory (vte, second_path);
+        g_assert_false (nautilus_terminal_widget_is_command_running (terminal));
+
+        gtk_window_destroy (window);
+        g_object_unref (window);
+        spin_main_context (100);
+        g_assert_cmpint (g_unlink (typed_path), ==, 0);
+    }
+
+    g_setenv ("PATH", old_path, TRUE);
+    if (old_shell != NULL)
+    {
+        g_setenv ("SHELL", old_shell, TRUE);
+    }
+    else
+    {
+        g_unsetenv ("SHELL");
+    }
+    g_assert_cmpint (g_unlink (stand_in), ==, 0);
+    g_assert_cmpint (g_rmdir (stand_in_dir), ==, 0);
+    g_assert_cmpint (g_rmdir (first_path), ==, 0);
+    g_assert_cmpint (g_rmdir (second_path), ==, 0);
+    g_assert_cmpint (g_rmdir (root), ==, 0);
+}
+
 static GtkWindow *
 create_live_slot_window (GFile *location)
 {
@@ -506,6 +641,8 @@ main (int   argc,
                      test_reported_directory_reaches_file_manager);
     g_test_add_func ("/terminal/shell-start-keeps-virtual-location",
                      test_shell_start_keeps_virtual_location);
+    g_test_add_func ("/terminal/remote-command-delays-directory-change",
+                     test_remote_command_delays_directory_change);
 
     return g_test_run ();
 }

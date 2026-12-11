@@ -1391,7 +1391,7 @@ action_close_pane (GSimpleAction *action,
     close_secondary_pane (NAUTILUS_TERMINAL_WIDGET (user_data));
 }
 
-/* ---- Running-command tracking (OSC 133 via VTE termprops) -------------- */
+/* ---- Running-command tracking (OSC 666, VTE termprops) ----------------- */
 
 char *
 nautilus_terminal_sanitize_title (const char *title)
@@ -3074,6 +3074,14 @@ change_directory_in_terminal (NautilusTerminalWidget *self,
         {
             return;
         }
+
+        /* All that is known of the far side is what its shell says: a
+         * command it started has the terminal until the next prompt. */
+        if (priv->command_running)
+        {
+            g_set_object (&priv->pending_cd_location, location);
+            return;
+        }
     }
     else if (priv->state != NAUTILUS_TERMINAL_STATE_LOCAL)
     {
@@ -3199,14 +3207,24 @@ nautilus_terminal_build_remote_shell_command (const gchar *remote_path,
             script,
             "_nvbase=${_nvshell##*/}; case \"$_nvbase\" in "
             "bash) "
-            "_nvpc='printf \"\\033]7;file://%s\\007\" \"${PWD//\\%/%25}\"'; "
+            "_nvpc='printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
+            "\"$?\" \"${PWD//\\%/%25}\"; "
+            /* Set at the prompt, not exported, so that a login file that
+             * replaces PROMPT_COMMAND leaves no start mark without its end. A
+             * prompt string is expanded twice, hence the backslashes. */
+            "case $PS0 in *vte.shell.preexec*) ;; *) shopt -q promptvars && "
+            "PS0=\"\\\\e]666;vte.shell.preexec!\\\\e\\\\\\\\\\\\\\\\\\\\r$PS0\" ;; esac'; "
             "if [ -n \"${PROMPT_COMMAND:-}\" ]; then "
             "PROMPT_COMMAND=\"$_nvpc;$PROMPT_COMMAND\"; "
             "else PROMPT_COMMAND=\"$_nvpc\"; fi; "
             "export PROMPT_COMMAND; exec \"$_nvshell\" -l ;; "
             "fish) exec \"$_nvshell\" -l --init-command "
-            "'function _nautilus_vte_update_cwd --on-event fish_prompt; "
-            "printf \"\\033]7;file://%s\\007\" (string replace -a -- % %25 $PWD); end' ;; "
+            "'function _nautilus_vte_prompt --on-event fish_prompt; "
+            "set -l _nvstatus $status; "
+            "printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
+            "$_nvstatus (string replace -a -- % %25 $PWD); end; "
+            "function _nautilus_vte_preexec --on-event fish_preexec; "
+            "printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; end' ;; "
             "zsh) "
             "_nvd=\"${TMPDIR:-/tmp}/nautilus-vte-${USER:-user}-$$\"; "
             "if mkdir -m 700 \"$_nvd\"; then "
@@ -3228,8 +3246,12 @@ nautilus_terminal_build_remote_shell_command (const gchar *remote_path,
             "'fi' "
             "'if [[ -o interactive ]]; then' "
             "'  autoload -Uz add-zsh-hook' "
-            "'  _nautilus_vte_update_cwd() { printf \"\\033]7;file://%s\\007\" \"${PWD//\\%/%25}\"; }' "
-            "'  add-zsh-hook precmd _nautilus_vte_update_cwd' "
+            "'  _nautilus_vte_precmd() {' "
+            "'    printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" \"$?\" \"${PWD//\\%/%25}\"' "
+            "'  }' "
+            "'  _nautilus_vte_preexec() { printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; }' "
+            "'  add-zsh-hook precmd _nautilus_vte_precmd' "
+            "'  add-zsh-hook preexec _nautilus_vte_preexec' "
             "'fi' "
             "> \"$_nvd/.zshenv\"; "
             "ZDOTDIR=$_nvd; export ZDOTDIR; fi; "
