@@ -30,6 +30,21 @@ static void
 file_changed (NautilusFile                *file,
               NautilusCollectionDirectory *self)
 {
+    if (nautilus_file_is_gone (file))
+    {
+        /* Membership goes by URI, and this one may have a new file behind
+         * it already, as after a move onto a member. */
+        g_autofree char *uri = nautilus_file_get_uri (file);
+        g_autoptr (NautilusFile) successor = nautilus_file_get_existing_by_uri (uri);
+
+        nautilus_collection_directory_update_files (self,
+                                                    successor != NULL
+                                                    ? &(NautilusFileList) { .data = successor }
+                                                    : NULL);
+
+        return;
+    }
+
     nautilus_directory_emit_files_changed (NAUTILUS_DIRECTORY (self),
                                            &(NautilusFileList) { .data = file });
 }
@@ -75,32 +90,58 @@ nautilus_collection_directory_update_files (NautilusCollectionDirectory *self,
     g_autolist (NautilusFile) files_added = NULL;
     g_autolist (NautilusFile) files_removed = NULL;
 
-    for (GList *l = priv->files; l != NULL; l = l->next)
+    /* A gone file keeps its URI, which another object may answer for by
+     * now. Letting go of it here leaves one held file per URI. */
+    for (GList *l = priv->files, *next = NULL; l != NULL; l = next)
     {
-        g_hash_table_add (held, nautilus_file_get_uri (NAUTILUS_FILE (l->data)));
+        NautilusFile *file = l->data;
+
+        next = l->next;
+        if (nautilus_file_is_gone (file))
+        {
+            disconnect_and_unmonitor_file (file, self);
+            /* The link and its reference go to files_removed. */
+            priv->files = g_list_remove_link (priv->files, l);
+            files_removed = g_list_concat (l, files_removed);
+        }
+        else
+        {
+            g_hash_table_insert (held, nautilus_file_get_uri (file), file);
+        }
     }
 
     for (GList *l = changed_files; l != NULL; l = l->next)
     {
         NautilusFile *file = l->data;
-        g_autofree char *uri = nautilus_file_get_uri (file);
-        gboolean is_held = g_hash_table_contains (held, uri);
-        gboolean is_member = directory_class->contains_file (directory, file);
+        g_autofree char *uri = NULL;
+        NautilusFile *held_file;
+        gboolean is_member;
+
+        if (nautilus_file_is_gone (file))
+        {
+            continue;
+        }
+
+        uri = nautilus_file_get_uri (file);
+        held_file = g_hash_table_lookup (held, uri);
+        is_member = directory_class->contains_file (directory, file);
 
         /* Both the same is no change. It also happens after a move: the
          * subclass already knows the new URI, and so does the file. */
-        if (is_held && !is_member)
+        if (held_file != NULL && !is_member)
         {
-            disconnect_and_unmonitor_file (file, self);
+            disconnect_and_unmonitor_file (held_file, self);
             /* The reference the list held goes to files_removed. */
-            priv->files = g_list_remove (priv->files, file);
-            files_removed = g_list_prepend (files_removed, file);
+            priv->files = g_list_remove (priv->files, held_file);
+            files_removed = g_list_prepend (files_removed, held_file);
+            g_hash_table_remove (held, uri);
         }
-        else if (!is_held && is_member)
+        else if (held_file == NULL && is_member)
         {
             connect_and_monitor_file (file, self);
             files_added = g_list_prepend (files_added, nautilus_file_ref (file));
             priv->files = g_list_prepend (priv->files, nautilus_file_ref (file));
+            g_hash_table_insert (held, g_steal_pointer (&uri), file);
         }
     }
 

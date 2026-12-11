@@ -8,6 +8,7 @@
 #include <glib.h>
 
 #include "nautilus-directory.h"
+#include "nautilus-directory-notify.h"
 #include "nautilus-file.h"
 #include "nautilus-file-utilities.h"
 #include "nautilus-tag-colors.h"
@@ -209,6 +210,40 @@ test_unknown_colour_is_empty (void)
     untag_everything ();
 }
 
+/* A file moved onto a tagged one takes its name, and with it the tag: the
+ * object the folder held is gone and another one answers for the URI. */
+static void
+test_overwritten_member_gives_way (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    g_autoptr (NautilusDirectory) red = NULL;
+    g_autoptr (GFile) from = g_file_new_for_uri (URI_TWO);
+    g_autoptr (GFile) to = g_file_new_for_uri (URI_ONE);
+    g_autolist (NautilusFile) listed = NULL;
+    NautilusFile *two = nautilus_file_get_by_uri (URI_TWO);
+    gpointer two_alive = two;
+
+    g_object_add_weak_pointer (G_OBJECT (two), &two_alive);
+
+    nautilus_tag_colors_set_color (colors, URI_ONE, NAUTILUS_TAG_COLOR_RED);
+    nautilus_tag_colors_set_color (colors, URI_THREE, NAUTILUS_TAG_COLOR_RED);
+    red = directory_for (NAUTILUS_TAG_COLOR_RED);
+    nautilus_directory_force_reload (red);
+
+    nautilus_directory_notify_files_moved (&(GList) { .data = &(GFilePair) { from, to } });
+    assert_lists (red, (const char * const []) { URI_ONE, URI_THREE, NULL });
+    listed = nautilus_directory_get_file_list (red);
+    g_assert_nonnull (g_list_find (listed, two));
+
+    nautilus_tag_colors_file_removed (colors, URI_ONE);
+    g_assert_nonnull (two_alive);
+    assert_lists (red, (const char * const []) { URI_THREE, NULL });
+
+    g_object_remove_weak_pointer (G_OBJECT (two), &two_alive);
+    nautilus_file_unref (two);
+    untag_everything ();
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -230,6 +265,8 @@ main (int   argc,
     g_test_add_func ("/tag-directory/monitor-reports-current-files",
                      test_monitor_reports_current_files);
     g_test_add_func ("/tag-directory/unknown-colour-is-empty", test_unknown_colour_is_empty);
+    g_test_add_func ("/tag-directory/overwritten-member-gives-way",
+                     test_overwritten_member_gives_way);
 
     return g_test_run ();
 }
