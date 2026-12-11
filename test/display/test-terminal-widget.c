@@ -365,6 +365,13 @@ test_remote_command_delays_directory_change (void)
                 spin_main_context (50);
             }
             g_assert_true (g_file_test (typed_path, G_FILE_TEST_EXISTS));
+            /* The start mark comes through the terminal, which the widget
+             * reads later than cat makes its file. */
+            for (guint j = 0; j < 200 && !nautilus_terminal_widget_is_command_running (terminal); j++)
+            {
+                spin_main_context (50);
+            }
+            g_assert_true (nautilus_terminal_widget_is_command_running (terminal));
 
             nautilus_terminal_widget_set_current_location (terminal, second_location);
             spin_main_context (500);
