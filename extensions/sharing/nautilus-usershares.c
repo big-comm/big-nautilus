@@ -16,7 +16,9 @@
 
 /* The "usershare path" manjaro-settings-samba sets: one file per share, named
  * by the share's name in lower case, readable by the sambashare group. */
+#ifndef USERSHARE_DIR
 #define USERSHARE_DIR "/var/lib/samba/usershare"
+#endif
 /* Samba's MAX_USERSHARE_FILE_SIZE: smbd ignores a larger share file. */
 #define USERSHARE_FILE_MAX 10240
 #ifndef NET_COMMAND
@@ -51,7 +53,7 @@ struct _NautilusUsershares
 
     /* The first share of each folder, by its path. */
     GHashTable *by_path;
-    /* Every share's name, case-folded. */
+    /* How many shares have each name, case-folded. */
     GHashTable *names;
     /* Why the share list could not be read; NULL when it was. */
     GError *error;
@@ -267,6 +269,7 @@ read_share_list (GTask        *task,
         uid_t owner;
         g_autofree char *contents = read_share_file (USERSHARE_DIR, entry, &owner);
         NautilusUsershare *share;
+        char *folded;
 
         /* net replaces a share's file through a temporary one, which may be
          * gone or half written by now; its next change reads the list again. */
@@ -278,7 +281,9 @@ read_share_list (GTask        *task,
         /* A name is taken whoever shares it, but a folder is this account's
          * to show as shared, and to unshare, only through its own share: smbd
          * serves a share only from the account that owns the folder. */
-        g_hash_table_add (list->names, g_utf8_strdown (share->name, -1));
+        folded = g_utf8_casefold (share->name, -1);
+        g_hash_table_insert (list->names, folded,
+                             GUINT_TO_POINTER (GPOINTER_TO_UINT (g_hash_table_lookup (list->names, folded)) + 1));
         if (owner != getuid () || g_hash_table_contains (list->by_path, share->path))
         {
             nautilus_usershare_free (share);
@@ -479,21 +484,26 @@ nautilus_usershares_find_path (NautilusUsershares *self,
 }
 
 /* Samba names a share's file by the name in lower case, so a name that
- * differs from another only in case would replace that share. */
+ * differs from another only in case would replace that share. Samba lowers
+ * each character by a table of its own, whatever the locale: every pair it
+ * takes for one name folds alike here, and g_utf8_strdown() would follow the
+ * locale, where Turkish lowers "I" to a dotless "ı". */
 gboolean
 nautilus_usershares_name_taken (NautilusUsershares *self,
                                 const char         *name,
                                 const char         *own_name)
 {
-    g_autofree char *lower = g_utf8_strdown (name, -1);
-    g_autofree char *own_lower = own_name != NULL ? g_utf8_strdown (own_name, -1) : NULL;
+    g_autofree char *folded = g_utf8_casefold (name, -1);
+    g_autofree char *own_folded = own_name != NULL ? g_utf8_casefold (own_name, -1) : NULL;
+    guint shares = self->names != NULL ? GPOINTER_TO_UINT (g_hash_table_lookup (self->names, folded)) : 0;
 
-    if (own_lower != NULL && g_str_equal (lower, own_lower))
+    /* The folder's own share is one of them. */
+    if (own_folded != NULL && g_str_equal (folded, own_folded))
     {
-        return FALSE;
+        return shares > 1;
     }
 
-    return self->names != NULL && g_hash_table_contains (self->names, lower);
+    return shares > 0;
 }
 
 /* Whether this account shares no folder. */
@@ -657,6 +667,64 @@ on_old_share_removed (GObject      *source_object,
     remove_share (new_name, on_new_share_removed, g_steal_pointer (&task));
 }
 
+/* Says whether this account has a share file for the name in @task_data. */
+static void
+look_for_own_share (GTask        *task,
+                    gpointer      source_object,
+                    gpointer      task_data,
+                    GCancellable *cancellable)
+{
+    const char *name = task_data;
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GDir) dir = g_dir_open (USERSHARE_DIR, 0, &error);
+    const char *entry;
+
+    if (dir == NULL)
+    {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
+
+    while ((entry = g_dir_read_name (dir)) != NULL)
+    {
+        uid_t owner;
+        g_autofree char *contents = read_share_file (USERSHARE_DIR, entry, &owner);
+        g_autoptr (NautilusUsershare) share = contents != NULL ? parse_share (contents) : NULL;
+
+        if (share != NULL && owner == getuid () && g_str_equal (share->name, name))
+        {
+            g_task_return_boolean (task, TRUE);
+            return;
+        }
+    }
+
+    g_task_return_boolean (task, FALSE);
+}
+
+static void
+on_old_share_looked_for (GObject      *source_object,
+                         GAsyncResult *result,
+                         gpointer      user_data)
+{
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GError) error = NULL;
+    const char *old_name = g_object_get_data (G_OBJECT (task), "old-name");
+    gboolean kept_its_file = g_task_propagate_boolean (G_TASK (result), &error);
+
+    if (error != NULL)
+    {
+        g_task_return_error (task, g_steal_pointer (&error));
+    }
+    else if (kept_its_file)
+    {
+        remove_share (old_name, on_old_share_removed, g_steal_pointer (&task));
+    }
+    else
+    {
+        g_task_return_boolean (task, TRUE);
+    }
+}
+
 static void
 on_share_added (GObject      *source_object,
                 GAsyncResult *result,
@@ -667,26 +735,26 @@ on_share_added (GObject      *source_object,
     const char *old_name = g_object_get_data (G_OBJECT (task), "old-name");
     const char *new_name = g_object_get_data (G_OBJECT (task), "new-name");
     g_autofree char *output = g_task_propagate_pointer (G_TASK (result), &error);
-    g_autofree char *old_lower = NULL;
-    g_autofree char *new_lower = NULL;
+    g_autoptr (GTask) lookup = NULL;
 
     if (output == NULL)
     {
         g_task_return_error (task, g_steal_pointer (&error));
         return;
     }
-
-    /* A new name that differs only in case was stored in the old one's file:
-     * deleting the old name would delete the share just made. */
-    old_lower = old_name != NULL ? g_utf8_strdown (old_name, -1) : NULL;
-    new_lower = g_utf8_strdown (new_name, -1);
-    if (old_lower == NULL || g_str_equal (old_lower, new_lower))
+    if (old_name == NULL || g_str_equal (old_name, new_name))
     {
         g_task_return_boolean (task, TRUE);
         return;
     }
 
-    remove_share (old_name, on_old_share_removed, g_steal_pointer (&task));
+    /* Samba keeps a new name it lowers like the old one in the old one's
+     * file, where deleting the old name would delete the share just made.
+     * Only the old name still having a share file says it did not: no GLib
+     * function lowers a name exactly as Samba does. */
+    lookup = g_task_new (NULL, NULL, on_old_share_looked_for, g_steal_pointer (&task));
+    g_task_set_task_data (lookup, g_strdup (old_name), g_free);
+    g_task_run_in_thread (lookup, look_for_own_share);
 }
 
 /**
@@ -696,7 +764,8 @@ on_share_added (GObject      *source_object,
  *
  * Makes the folder's share @wanted. A renamed share is added under its new
  * name before the old name goes, so a refused name leaves it shared as it
- * was; when the old name cannot go, the new one goes again.
+ * was; when the old name cannot go, the new one goes again. The old name goes
+ * only while it still has a share file of its own.
  */
 void
 nautilus_usershares_apply_async (const char              *old_name,
