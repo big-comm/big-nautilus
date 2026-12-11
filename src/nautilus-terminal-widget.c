@@ -2726,6 +2726,12 @@ on_terminal_key_pressed (GtkEventControllerKey *controller,
             case GDK_KEY_W:
             case GDK_KEY_w:
             {
+                /* With a single pane the key belongs to the program. */
+                if (priv->split_paned == NULL)
+                {
+                    break;
+                }
+
                 action_close_pane (NULL, NULL, self);
                 return TRUE;
             }
