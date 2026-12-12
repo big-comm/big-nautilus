@@ -11,10 +11,10 @@ pkgbase=big-nautilus
 pkgname=big-nautilus
 pkgdesc="File manager for BigLinux - GNOME Files with an embedded terminal, colour tags and more"
 pkgver=51.1
-pkgrel=5
-conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal' 'libnautilus-extension')
-provides=("nautilus=${pkgver}" "libnautilus-extension=${pkgver}" 'libnautilus-extension.so')
-replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal' 'libnautilus-extension')
+pkgrel=6
+conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
+provides=("nautilus=${pkgver}")
+replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
 url="https://github.com/big-comm/${pkgname}"
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -76,9 +76,13 @@ install=pkgbuild.install
 
 build() {
   # docs also installs the man pages.
+  # The extension library this tree builds goes to a directory of its own,
+  # found through the run path, so the package neither conflicts with
+  # libnautilus-extension nor depends on that build of it.
   local meson_options=(
     -D docs=true
     -D selinux=disabled
+    -D extension_libdir="/usr/lib/${pkgname}"
   )
 
   # --wrap-mode=default overrides arch-meson's --wrap-mode=nodownload: Nautilus
@@ -94,11 +98,13 @@ package() {
 
   meson install -C build --destdir "$pkgdir"
 
-  # The extension library ships from this package, in place of
-  # libnautilus-extension: this tree changes the library's code. The API
-  # reference is the one GNOME Files builds, which libnautilus-extension-docs
-  # installs at the same path.
-  rm -r "$pkgdir"/usr/share/doc
+  # An extension built against libnautilus-extension asks for the same
+  # soname and gets the copy Files has already loaded. What a build against
+  # the library reads stays with libnautilus-extension.
+  rm "$pkgdir/usr/lib/$pkgname/libnautilus-extension.so"
+  rm -r "$pkgdir"/usr/include "$pkgdir"/usr/lib/pkgconfig \
+    "$pkgdir"/usr/lib/girepository-1.0 "$pkgdir"/usr/share/gir-1.0 \
+    "$pkgdir"/usr/share/doc
 }
 
 # vim:set sw=2 sts=-1 et:

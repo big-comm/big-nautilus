@@ -180,9 +180,9 @@ file manager. If you are coming from the older `nautilus-with-terminal`
 package, it is replaced in place, and so is `nautilus-share`, whose sharing
 big-nautilus does itself.
 
-The package ships its own build of the extension library, so it provides
-and replaces `libnautilus-extension`: an upgrade swaps that package for this
-one, and what depends on it (file-roller, nautilus-python) goes on working.
+The package ships its own build of the extension library in
+`/usr/lib/big-nautilus`, beside the `libnautilus-extension` package, which
+stays installed for what depends on it (file-roller, nautilus-python).
 
 ### Building from source
 

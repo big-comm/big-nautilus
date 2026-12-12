@@ -346,7 +346,8 @@ nautilus = executable(
   'nautilus',
   'nautilus-main.c',
   dependencies: libnautilus_dep,
-  install: true
+  install: true,
+  install_rpath: get_option('extension_libdir')
 )
 
 executable(
