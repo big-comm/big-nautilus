@@ -60,7 +60,7 @@ colour scheme are configurable.
 
 Mark a folder or file with one of eight colours. Tagged items get an outlined
 badge around the name and, in the grid view, a coloured dot in the corner of
-the icon — visible at a glance without turning the view into a colour chart.
+the icon, visible at a glance without turning the view into a colour chart.
 
 Tags can be applied from the context menu or with <kbd>Ctrl</kbd> +
 <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>8</kbd>, and every way of applying one is

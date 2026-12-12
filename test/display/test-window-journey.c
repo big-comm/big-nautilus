@@ -308,7 +308,7 @@ test_terminal_follows_both_ways (NautilusWindow *window)
     focus = gtk_root_get_focus (GTK_ROOT (window));
     g_assert_nonnull (focus);
     g_assert_true (gtk_widget_is_ancestor (focus, GTK_WIDGET (active_view (window))));
-    /* The divider can still be moved from the keyboard, with nothing below. */
+    /* Moving the divider with the terminal hidden must not save a pane size. */
     gtk_paned_set_position (GTK_PANED (paned), gtk_widget_get_height (paned) - 120);
     spin (400);
     g_assert_cmpint (g_settings_get_int (settings, "pane-size"), ==, 260);
