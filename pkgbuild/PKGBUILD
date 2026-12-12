@@ -12,9 +12,9 @@ pkgname=big-nautilus
 pkgdesc="File manager for BigLinux - GNOME Files with an embedded terminal, colour tags and more"
 pkgver=51.1
 pkgrel=6
-conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
+conflicts=('nautilus' 'nautilus-with-terminal')
 provides=("nautilus=${pkgver}")
-replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
+replaces=('nautilus' 'nautilus-with-terminal')
 url="https://github.com/big-comm/${pkgname}"
 arch=(x86_64)
 license=(GPL-3.0-or-later)

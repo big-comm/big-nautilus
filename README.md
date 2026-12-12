@@ -177,8 +177,8 @@ sudo pacman -S big-nautilus
 
 It `provides` and `replaces` `nautilus`, so it takes the place of the stock
 file manager. If you are coming from the older `nautilus-with-terminal`
-package, it is replaced in place, and so is `nautilus-share`, whose sharing
-big-nautilus does itself.
+package, it is replaced in place. `nautilus-share` may stay installed:
+big-nautilus does that sharing itself and does not load its extension.
 
 The package ships its own build of the extension library in
 `/usr/lib/big-nautilus`, beside the `libnautilus-extension` package, which
