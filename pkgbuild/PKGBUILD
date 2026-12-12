@@ -14,7 +14,7 @@ pkgver=51.1
 pkgrel=5
 conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal' 'libnautilus-extension')
 provides=('nautilus' "libnautilus-extension=${pkgver}" 'libnautilus-extension.so')
-replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
+replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal' 'libnautilus-extension')
 url="https://github.com/big-comm/${pkgname}"
 arch=(x86_64)
 license=(GPL-3.0-or-later)

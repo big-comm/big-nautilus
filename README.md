@@ -180,9 +180,9 @@ file manager. If you are coming from the older `nautilus-with-terminal`
 package, it is replaced in place, and so is `nautilus-share`, whose sharing
 big-nautilus does itself.
 
-The package ships its own build of the extension library, so it conflicts
-with `libnautilus-extension` and provides it: pacman asks to remove that
-package, and what depends on it (file-roller, nautilus-python) goes on working.
+The package ships its own build of the extension library, so it provides
+and replaces `libnautilus-extension`: an upgrade swaps that package for this
+one, and what depends on it (file-roller, nautilus-python) goes on working.
 
 ### Building from source
 
