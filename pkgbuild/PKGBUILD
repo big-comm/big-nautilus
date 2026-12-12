@@ -47,6 +47,7 @@ depends=(
   libadwaita
   libcloudproviders
   libgexiv2
+  libnautilus-extension
   libportal
   libportal-gtk4
   libx11
@@ -77,8 +78,9 @@ install=pkgbuild.install
 build() {
   # docs also installs the man pages.
   # The extension library this tree builds goes to a directory of its own,
-  # found through the run path, so the package neither conflicts with
-  # libnautilus-extension nor depends on that build of it.
+  # found through the run path, so the package does not conflict with
+  # libnautilus-extension. That package stays a dependency for the
+  # extensions of other packages, which need it installed.
   local meson_options=(
     -D docs=true
     -D selinux=disabled

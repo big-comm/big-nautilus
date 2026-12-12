@@ -342,12 +342,17 @@ libnautilus_dep = declare_dependency(
   sources: resources_header
 )
 
+extension_rpath = get_option('extension_libdir')
+if extension_rpath != ''
+  extension_rpath = get_option('prefix') / extension_rpath
+endif
+
 nautilus = executable(
   'nautilus',
   'nautilus-main.c',
   dependencies: libnautilus_dep,
   install: true,
-  install_rpath: get_option('extension_libdir')
+  install_rpath: extension_rpath
 )
 
 executable(
