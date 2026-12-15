@@ -15,5 +15,4 @@ if locale_dir.is_absolute():
 for language in languages:
     destination = install_prefix / locale_dir / language / "LC_MESSAGES"
     destination.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(build_dir / f"{domain}-{language}.mo",
-                 destination / f"{domain}.mo")
+    shutil.copy2(build_dir / f"{domain}-{language}.mo", destination / f"{domain}.mo")

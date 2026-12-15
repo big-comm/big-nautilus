@@ -32,11 +32,6 @@
 #include <unistd.h>
 #include <signal.h>
 
-/* Terminal-widget strings use a separate gettext domain. Catalogs are built
- * from po/big-nautilus-terminal-*.po by Meson. */
-#define GETTEXT_PACKAGE_TERMINAL "nautilus-terminal"
-#define _T(s) dgettext (GETTEXT_PACKAGE_TERMINAL, (s))
-
 /* UI constants */
 #define MIN_TERMINAL_HEIGHT 100
 #define MAX_TERMINAL_HEIGHT 4096
@@ -419,7 +414,8 @@ static gboolean parse_gvfs_ssh_path (GFile  *location,
 static void change_directory_in_terminal (NautilusTerminalWidget *self,
                                           GFile                  *location);
 static gchar *get_remote_path_from_sftp_gfile (GFile *location);
-static gboolean shell_has_the_terminal (NautilusTerminalWidget *self);
+static gboolean shell_has_the_terminal (VteTerminal *terminal,
+                                        GPid         shell_pid);
 static gboolean session_is_busy (NautilusTerminalWidget *self);
 static void follow_location (NautilusTerminalWidget *self,
                              gboolean                is_first_location_set);
@@ -748,7 +744,8 @@ action_ssh_disconnect (GSimpleAction *action,
     switch_to_local_terminal (self);
 }
 
-static void terminal_search_update_regex (NautilusTerminalWidget *self);
+static void terminal_search_find (NautilusTerminalWidget *self,
+                                  gboolean                backward);
 static void terminal_search_set_visible (NautilusTerminalWidget *self,
                                          gboolean                visible);
 
@@ -768,9 +765,7 @@ action_search_next (GSimpleAction *action,
                     GVariant      *parameter,
                     gpointer       user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
-    vte_terminal_search_find_next (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
@@ -778,9 +773,7 @@ action_search_prev (GSimpleAction *action,
                     GVariant      *parameter,
                     gpointer       user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
-    vte_terminal_search_find_previous (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), TRUE);
 }
 
 static void
@@ -1391,7 +1384,7 @@ action_close_pane (GSimpleAction *action,
     close_secondary_pane (NAUTILUS_TERMINAL_WIDGET (user_data));
 }
 
-/* ---- Running-command tracking (OSC 133 via VTE termprops) -------------- */
+/* ---- Running-command tracking (OSC 666, VTE termprops) ----------------- */
 
 char *
 nautilus_terminal_sanitize_title (const char *title)
@@ -1842,7 +1835,9 @@ install_drop_target (NautilusTerminalWidget *self,
 
 /* ---- Scrollback search bar ---------------------------------------------- */
 
-static void
+/* Returns: whether the text of the search entry can be searched for as it is,
+ * which a regular expression that does not compile cannot. */
+static gboolean
 terminal_search_update_regex (NautilusTerminalWidget *self)
 {
     NautilusTerminalWidgetPrivate *priv = self->priv;
@@ -1860,7 +1855,7 @@ terminal_search_update_regex (NautilusTerminalWidget *self)
     if (text == NULL || *text == '\0')
     {
         vte_terminal_search_set_regex (get_active_terminal (self), NULL, 0);
-        return;
+        return TRUE;
     }
 
     is_regex = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (priv->search_regex_toggle));
@@ -1895,29 +1890,55 @@ terminal_search_update_regex (NautilusTerminalWidget *self)
     {
         g_debug ("terminal search regex error: %s", error ? error->message : "(unknown)");
         vte_terminal_search_set_regex (get_active_terminal (self), NULL, 0);
-        return;
+        return FALSE;
     }
     vte_terminal_search_set_regex (get_active_terminal (self), regex, 0);
     vte_terminal_search_set_wrap_around (get_active_terminal (self), TRUE);
+    return TRUE;
+}
+
+/* Jumps to the next or the previous match of the search entry's text, and
+ * marks the entry when that text finds nothing or is no regular expression. */
+static void
+terminal_search_find (NautilusTerminalWidget *self,
+                      gboolean                backward)
+{
+    NautilusTerminalWidgetPrivate *priv = self->priv;
+    VteTerminal *terminal = get_active_terminal (self);
+    const char *text = gtk_editable_get_text (GTK_EDITABLE (priv->search_entry));
+    gboolean found = terminal_search_update_regex (self) &&
+                     (backward
+                      ? vte_terminal_search_find_previous (terminal)
+                      : vte_terminal_search_find_next (terminal));
+
+    if (found || *text == '\0')
+    {
+        gtk_widget_remove_css_class (priv->search_entry, "error");
+        gtk_accessible_reset_state (GTK_ACCESSIBLE (priv->search_entry),
+                                    GTK_ACCESSIBLE_STATE_INVALID);
+    }
+    else
+    {
+        gtk_widget_add_css_class (priv->search_entry, "error");
+        gtk_accessible_update_state (GTK_ACCESSIBLE (priv->search_entry),
+                                     GTK_ACCESSIBLE_STATE_INVALID, GTK_ACCESSIBLE_INVALID_TRUE,
+                                     -1);
+    }
 }
 
 static void
 on_search_entry_changed (GtkSearchEntry *entry,
                          gpointer        user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
     /* Live-jump to the next match while typing. */
-    vte_terminal_search_find_next (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
 on_search_entry_activate (GtkSearchEntry *entry,
                           gpointer        user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
-    vte_terminal_search_find_next (get_active_terminal (self));
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
@@ -1932,8 +1953,7 @@ static void
 on_search_toggle_clicked (GtkToggleButton *button,
                           gpointer         user_data)
 {
-    NautilusTerminalWidget *self = NAUTILUS_TERMINAL_WIDGET (user_data);
-    terminal_search_update_regex (self);
+    terminal_search_find (NAUTILUS_TERMINAL_WIDGET (user_data), FALSE);
 }
 
 static void
@@ -1962,6 +1982,19 @@ terminal_search_set_visible (NautilusTerminalWidget *self,
             gtk_widget_grab_focus (GTK_WIDGET (t));
         }
     }
+}
+
+/* Gives a toggle of the search bar its meaning as accessible name, in place
+ * of the two characters drawn on it, which a button takes as its name. */
+static void
+name_search_toggle (GtkWidget  *toggle,
+                    const char *name)
+{
+    gtk_widget_set_tooltip_text (toggle, name);
+    gtk_accessible_reset_relation (GTK_ACCESSIBLE (toggle), GTK_ACCESSIBLE_RELATION_LABELLED_BY);
+    gtk_accessible_update_property (GTK_ACCESSIBLE (toggle),
+                                    GTK_ACCESSIBLE_PROPERTY_LABEL, name,
+                                    -1);
 }
 
 static GtkWidget *
@@ -2017,7 +2050,7 @@ build_search_bar (NautilusTerminalWidget *self)
     gtk_box_append (GTK_BOX (bar), next_btn);
 
     priv->search_case_toggle = gtk_toggle_button_new_with_label ("Aa");
-    gtk_widget_set_tooltip_text (priv->search_case_toggle, _T ("Match Case"));
+    name_search_toggle (priv->search_case_toggle, _T ("Match Case"));
     g_signal_connect_object (priv->search_case_toggle,
                              "toggled",
                              G_CALLBACK (on_search_toggle_clicked),
@@ -2026,7 +2059,7 @@ build_search_bar (NautilusTerminalWidget *self)
     gtk_box_append (GTK_BOX (bar), priv->search_case_toggle);
 
     priv->search_regex_toggle = gtk_toggle_button_new_with_label (".*");
-    gtk_widget_set_tooltip_text (priv->search_regex_toggle, _T ("Regular Expression"));
+    name_search_toggle (priv->search_regex_toggle, _T ("Regular Expression"));
     g_signal_connect_object (priv->search_regex_toggle,
                              "toggled",
                              G_CALLBACK (on_search_toggle_clicked),
@@ -2730,6 +2763,12 @@ on_terminal_key_pressed (GtkEventControllerKey *controller,
             case GDK_KEY_W:
             case GDK_KEY_w:
             {
+                /* With a single pane the key belongs to the program. */
+                if (priv->split_paned == NULL)
+                {
+                    break;
+                }
+
                 action_close_pane (NULL, NULL, self);
                 return TRUE;
             }
@@ -3021,7 +3060,8 @@ session_is_busy (NautilusTerminalWidget *self)
 
     if (priv->state == NAUTILUS_TERMINAL_STATE_LOCAL)
     {
-        return priv->command_running || !shell_has_the_terminal (self);
+        return priv->command_running ||
+               !shell_has_the_terminal (priv->terminal, priv->child_pid);
     }
 
     if (priv->state == NAUTILUS_TERMINAL_STATE_IN_SSH)
@@ -3032,13 +3072,13 @@ session_is_busy (NautilusTerminalWidget *self)
     return FALSE;
 }
 
-/* Whether the shell we started is what reads the terminal right now, rather
- * than a program it is running in the foreground. */
+/* Whether the shell we started in @terminal is what reads it right now,
+ * rather than a program it is running in the foreground. */
 static gboolean
-shell_has_the_terminal (NautilusTerminalWidget *self)
+shell_has_the_terminal (VteTerminal *terminal,
+                        GPid         shell_pid)
 {
-    NautilusTerminalWidgetPrivate *priv = self->priv;
-    VtePty *pty = vte_terminal_get_pty (priv->terminal);
+    VtePty *pty = vte_terminal_get_pty (terminal);
     pid_t foreground;
 
     if (pty == NULL)
@@ -3050,7 +3090,20 @@ shell_has_the_terminal (NautilusTerminalWidget *self)
 
     /* The shell leads its session, so its process group carries its pid.
      * When the question cannot be answered, keep the folders in sync. */
-    return foreground < 0 || foreground == priv->child_pid;
+    return foreground < 0 || foreground == shell_pid;
+}
+
+gboolean
+nautilus_terminal_widget_close_interrupts_command (NautilusTerminalWidget *self)
+{
+    NautilusTerminalWidgetPrivate *priv;
+
+    g_return_val_if_fail (NAUTILUS_IS_TERMINAL_WIDGET (self), FALSE);
+    priv = self->priv;
+
+    return session_is_busy (self) ||
+           (priv->secondary_pid > 0 &&
+            !shell_has_the_terminal (priv->secondary_terminal, priv->secondary_pid));
 }
 
 static void
@@ -3074,13 +3127,21 @@ change_directory_in_terminal (NautilusTerminalWidget *self,
         {
             return;
         }
+
+        /* All that is known of the far side is what its shell says: a
+         * command it started has the terminal until the next prompt. */
+        if (priv->command_running)
+        {
+            g_set_object (&priv->pending_cd_location, location);
+            return;
+        }
     }
     else if (priv->state != NAUTILUS_TERMINAL_STATE_LOCAL)
     {
         /* On its way out. */
         return;
     }
-    else if (!shell_has_the_terminal (self))
+    else if (!shell_has_the_terminal (priv->terminal, priv->child_pid))
     {
         /* An editor, a password prompt, a REPL: the keystrokes would be
          * commands to that program. Try again when the shell is back. */
@@ -3168,8 +3229,7 @@ parse_gvfs_ssh_path (GFile  *location,
 }
 
 gchar *
-nautilus_terminal_build_remote_shell_command (const gchar *remote_path,
-                                              gboolean     sync_to_file_manager)
+nautilus_terminal_build_remote_shell_command (const gchar *remote_path)
 {
     static guint hello_serial = 0;
     g_autoptr (GString) script = g_string_new ("_nvshell=${SHELL:-/bin/sh}; ");
@@ -3189,53 +3249,65 @@ nautilus_terminal_build_remote_shell_command (const gchar *remote_path,
      * on changes only, and a remote shell without a hook says nothing else. */
     g_string_append_printf (script, "printf '\\033]7;file:///#%u\\007'; ", ++hello_serial);
 
-    if (!sync_to_file_manager)
-    {
-        g_string_append (script, "exec \"$_nvshell\" -l");
-    }
-    else
-    {
-        g_string_append (
-            script,
-            "_nvbase=${_nvshell##*/}; case \"$_nvbase\" in "
-            "bash) "
-            "_nvpc='printf \"\\033]7;file://%s\\007\" \"${PWD//\\%/%25}\"'; "
-            "if [ -n \"${PROMPT_COMMAND:-}\" ]; then "
-            "PROMPT_COMMAND=\"$_nvpc;$PROMPT_COMMAND\"; "
-            "else PROMPT_COMMAND=\"$_nvpc\"; fi; "
-            "export PROMPT_COMMAND; exec \"$_nvshell\" -l ;; "
-            "fish) exec \"$_nvshell\" -l --init-command "
-            "'function _nautilus_vte_update_cwd --on-event fish_prompt; "
-            "printf \"\\033]7;file://%s\\007\" (string replace -a -- % %25 $PWD); end' ;; "
-            "zsh) "
-            "_nvd=\"${TMPDIR:-/tmp}/nautilus-vte-${USER:-user}-$$\"; "
-            "if mkdir -m 700 \"$_nvd\"; then "
-            "if [ -n \"${ZDOTDIR+x}\" ]; then "
-            "_NAUTILUS_ORIGINAL_ZDOTDIR=$ZDOTDIR; export _NAUTILUS_ORIGINAL_ZDOTDIR; fi; "
-            /* The one file zsh reads from here. It removes itself and hands
-             * ZDOTDIR back, so the login files come from where they always
-             * did. */
-            "printf '%s\\n' "
-            "'command rm -f -- \"$ZDOTDIR/.zshenv\"; command rmdir -- \"$ZDOTDIR\"' "
-            "'if [[ -n ${_NAUTILUS_ORIGINAL_ZDOTDIR+x} ]]; then' "
-            "'  ZDOTDIR=$_NAUTILUS_ORIGINAL_ZDOTDIR' "
-            "'else' "
-            "'  unset ZDOTDIR' "
-            "'fi' "
-            "'unset _NAUTILUS_ORIGINAL_ZDOTDIR' "
-            "'if [[ -r ${ZDOTDIR:-$HOME}/.zshenv ]]; then' "
-            "'  source ${ZDOTDIR:-$HOME}/.zshenv' "
-            "'fi' "
-            "'if [[ -o interactive ]]; then' "
-            "'  autoload -Uz add-zsh-hook' "
-            "'  _nautilus_vte_update_cwd() { printf \"\\033]7;file://%s\\007\" \"${PWD//\\%/%25}\"; }' "
-            "'  add-zsh-hook precmd _nautilus_vte_update_cwd' "
-            "'fi' "
-            "> \"$_nvd/.zshenv\"; "
-            "ZDOTDIR=$_nvd; export ZDOTDIR; fi; "
-            "exec \"$_nvshell\" -l ;; "
-            "*) exec \"$_nvshell\" -l ;; esac");
-    }
+    /* Installed whichever side follows the other: the hooks also say when a
+     * command has the remote terminal. Whether a reported folder moves the
+     * file manager is decided where the report arrives. */
+    g_string_append (
+        script,
+        "_nvbase=${_nvshell##*/}; case \"$_nvbase\" in "
+        "bash) "
+        "_nvpc='printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
+        "\"$?\" \"${PWD//\\%/%25}\"; "
+        /* Set at the prompt, not exported, so that a login file that
+         * replaces PROMPT_COMMAND leaves no start mark without its end. A
+         * prompt string is expanded twice, hence the backslashes. */
+        "case ${PS0-} in *vte.shell.preexec*) ;; *) shopt -q promptvars && "
+        "PS0=\"\\\\e]666;vte.shell.preexec!\\\\e\\\\\\\\\\\\\\\\\\\\r${PS0-}\" ;; esac'; "
+        "if [ -n \"${PROMPT_COMMAND:-}\" ]; then "
+        "PROMPT_COMMAND=\"$_nvpc;$PROMPT_COMMAND\"; "
+        "else PROMPT_COMMAND=\"$_nvpc\"; fi; "
+        "export PROMPT_COMMAND; exec \"$_nvshell\" -l ;; "
+        "fish) exec \"$_nvshell\" -l --init-command "
+        "'function _nautilus_vte_prompt --on-event fish_prompt; "
+        "set -l _nvstatus $status; "
+        "printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" "
+        "$_nvstatus (string replace -a -- % %25 $PWD); end; "
+        "function _nautilus_vte_preexec --on-event fish_preexec; "
+        "printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; end' ;; "
+        "zsh) "
+        "_nvd=\"${TMPDIR:-/tmp}/nautilus-vte-${USER:-user}-$$\"; "
+        "if mkdir -m 700 \"$_nvd\"; then "
+        "if [ -n \"${ZDOTDIR+x}\" ]; then "
+        "_NAUTILUS_ORIGINAL_ZDOTDIR=$ZDOTDIR; export _NAUTILUS_ORIGINAL_ZDOTDIR; fi; "
+        /* The one file zsh reads from here. It removes itself and hands
+         * ZDOTDIR back, so the login files come from where they always
+         * did. */
+        "printf '%s\\n' "
+        "'command rm -f -- \"$ZDOTDIR/.zshenv\"; command rmdir -- \"$ZDOTDIR\"' "
+        "'if [[ -n ${_NAUTILUS_ORIGINAL_ZDOTDIR+x} ]]; then' "
+        "'  ZDOTDIR=$_NAUTILUS_ORIGINAL_ZDOTDIR' "
+        "'else' "
+        "'  unset ZDOTDIR' "
+        "'fi' "
+        "'unset _NAUTILUS_ORIGINAL_ZDOTDIR' "
+        "'if [[ -r ${ZDOTDIR:-$HOME}/.zshenv ]]; then' "
+        "'  source ${ZDOTDIR:-$HOME}/.zshenv' "
+        "'fi' "
+        "'if [[ -o interactive ]]; then' "
+        "'  autoload -Uz add-zsh-hook' "
+        /* The start mark is hooked at the prompt, as for bash: a startup
+         * file that empties precmd_functions leaves none without its end. */
+        "'  _nautilus_vte_precmd() {' "
+        "'    printf \"\\033]666;vte.shell.postexec=%s\\033\\\\\\\\\\033]7;file://%s\\007\" \"$?\" \"${PWD//\\%/%25}\"' "
+        "'    add-zsh-hook preexec _nautilus_vte_preexec' "
+        "'  }' "
+        "'  _nautilus_vte_preexec() { printf \"\\033]666;vte.shell.preexec!\\033\\\\\\\\\"; }' "
+        "'  add-zsh-hook precmd _nautilus_vte_precmd' "
+        "'fi' "
+        "> \"$_nvd/.zshenv\"; "
+        "ZDOTDIR=$_nvd; export ZDOTDIR; fi; "
+        "exec \"$_nvshell\" -l ;; "
+        "*) exec \"$_nvshell\" -l ;; esac");
 
     /* Read by the remote login shell, which may be fish. */
     quoted_script = nautilus_terminal_quote_path (script->str);
@@ -3276,10 +3348,7 @@ spawn_pending_ssh_connection (NautilusTerminalWidget *self)
         priv->ssh_remote_path = get_remote_path_from_sftp_gfile (priv->current_location);
     }
 
-    remote_cmd = nautilus_terminal_build_remote_shell_command (
-        priv->ssh_remote_path,
-        priv->ssh_sync_mode == NAUTILUS_TERMINAL_SYNC_BOTH ||
-        priv->ssh_sync_mode == NAUTILUS_TERMINAL_SYNC_TERM_TO_FM);
+    remote_cmd = nautilus_terminal_build_remote_shell_command (priv->ssh_remote_path);
 
     /* The host and user come percent-decoded from the URI. Without this check
      * a location like sftp://-oProxyCommand=.../ turns into an ssh option and
@@ -3988,9 +4057,18 @@ schedule_terminal_focus (NautilusTerminalWidget *self,
 void
 nautilus_terminal_widget_ensure_terminal_focus (NautilusTerminalWidget *self)
 {
+    VteTerminal *terminal;
+
     g_return_if_fail (NAUTILUS_IS_TERMINAL_WIDGET (self));
 
-    schedule_terminal_focus (self, get_active_terminal (self), 100);
+    terminal = get_active_terminal (self);
+
+    /* At once, so that what is typed right after the terminal is shown goes
+     * to it; later only for a terminal that is in no window yet. */
+    if (!gtk_widget_grab_focus (GTK_WIDGET (terminal)))
+    {
+        schedule_terminal_focus (self, terminal, 100);
+    }
 }
 
 gboolean

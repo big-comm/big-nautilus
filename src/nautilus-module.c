@@ -198,7 +198,11 @@ load_module_dir (const char *dirname)
 
         while ((name = g_dir_read_name (dir)))
         {
-            if (g_str_has_suffix (name, "." G_MODULE_SUFFIX))
+            /* nautilus-share offers the sharing the bundled extension does,
+             * and the package cannot remove it without a question pacman
+             * answers No to by default. */
+            if (g_str_has_suffix (name, "." G_MODULE_SUFFIX) &&
+                !g_str_equal (name, "libnautilus-share." G_MODULE_SUFFIX))
             {
                 char *filename;
 

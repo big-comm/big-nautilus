@@ -34,7 +34,9 @@ typedef struct {
 void nautilus_directory_notify_files_added   (GList *files);
 void nautilus_directory_notify_files_moved   (GList *file_pairs);
 void nautilus_directory_notify_files_changed (GList *files);
-void nautilus_directory_notify_files_removed (GList *files);
+/* @unmounted: the locations among @files that went with their volume. */
+void nautilus_directory_notify_files_removed (GList *files,
+                                              GList *unmounted);
 
 /* Unmount state hack.
  * This must be called right before nautilus_directory_notify_files_removed(),

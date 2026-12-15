@@ -7,6 +7,7 @@
 
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <unistd.h>
 
 #include "nautilus-tag-colors.h"
 
@@ -212,6 +213,43 @@ test_restored_file_gets_its_tag_back (void)
     nautilus_tag_colors_move (colors, "file:///home/u/elsewhere", "file:///home/u/deleted");
     g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/deleted"),
                      ==, NAUTILUS_TAG_COLOR_NONE);
+
+    /* Nor does the file that arrived get that tag when it is written again. */
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/deleted");
+    nautilus_tag_colors_file_created (colors, "file:///home/u/deleted");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/deleted"),
+                     ==, NAUTILUS_TAG_COLOR_NONE);
+
+    /* The removed file itself still does, once the undo brings it back. */
+    nautilus_tag_colors_file_restored (colors, "file:///home/u/deleted");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/deleted"),
+                     ==, NAUTILUS_TAG_COLOR_GREEN);
+
+    /* The same for what was inside a removed folder another one replaced. */
+    nautilus_tag_colors_set_color (colors, "file:///home/u/gone/a", NAUTILUS_TAG_COLOR_GREEN);
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/gone/a");
+    nautilus_tag_colors_move (colors, "file:///home/u/other", "file:///home/u/gone");
+    nautilus_tag_colors_file_created (colors, "file:///home/u/gone/a");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/gone/a"),
+                     ==, NAUTILUS_TAG_COLOR_NONE);
+    nautilus_tag_colors_move (colors, "trash:///a", "file:///home/u/gone/a");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/gone/a"),
+                     ==, NAUTILUS_TAG_COLOR_GREEN);
+
+    /* A file created where one was removed and nothing else arrived. */
+    nautilus_tag_colors_set_color (colors, "file:///home/u/rewritten", NAUTILUS_TAG_COLOR_GREEN);
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/rewritten");
+    nautilus_tag_colors_file_created (colors, "file:///home/u/rewritten");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/rewritten"),
+                     ==, NAUTILUS_TAG_COLOR_GREEN);
+
+    /* A removal reported twice, by the operation and by the file monitor. */
+    nautilus_tag_colors_set_color (colors, "file:///home/u/twice", NAUTILUS_TAG_COLOR_GREEN);
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/twice");
+    nautilus_tag_colors_file_removed (colors, "file:///home/u/twice");
+    nautilus_tag_colors_file_restored (colors, "file:///home/u/twice");
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, "file:///home/u/twice"),
+                     ==, NAUTILUS_TAG_COLOR_GREEN);
 }
 
 /* An editor that keeps a backup renames the document to "name~" and writes
@@ -330,11 +368,37 @@ test_prune_drops_only_what_is_certainly_gone (void)
     g_rmdir (root);
 }
 
-/* One line GKeyFile cannot parse makes it reject the whole file. The store
- * then starts empty, and its next save must not be what destroys the tags
- * that were in there. Runs last: it replaces the file under the singleton. */
+/* A save that fails leaves the change in memory only, and the flush at
+ * shutdown is the last chance to write it. */
 static void
-test_unreadable_file_is_kept (void)
+test_failed_save_is_tried_again (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    g_autofree char *path = tags_conf_path ();
+    g_autofree char *contents = NULL;
+
+    nautilus_tag_colors_flush (colors);
+
+    /* A folder in the file's place refuses the write for any user. */
+    g_assert_cmpint (g_unlink (path), ==, 0);
+    g_assert_cmpint (g_mkdir (path, 0700), ==, 0);
+
+    nautilus_tag_colors_set_color (colors, "file:///home/u/unsaved", NAUTILUS_TAG_COLOR_GREEN);
+    g_test_expect_message (NULL, G_LOG_LEVEL_WARNING, "*Could not write tag colors*");
+    nautilus_tag_colors_flush (colors);
+    g_test_assert_expected_messages ();
+
+    g_assert_cmpint (g_rmdir (path), ==, 0);
+    nautilus_tag_colors_flush (colors);
+
+    g_assert_true (g_file_get_contents (path, &contents, NULL, NULL));
+    g_assert_nonnull (strstr (contents, "file:///home/u/unsaved"));
+}
+
+/* Starts a store on a file holding @damaged, which must then be found whole
+ * under another name, and still so after that store saved. */
+static void
+assert_damaged_file_is_kept (const char *damaged)
 {
     g_autofree char *path = tags_conf_path ();
     g_autofree char *dir = g_path_get_dirname (path);
@@ -342,7 +406,6 @@ test_unreadable_file_is_kept (void)
     g_autoptr (GDir) listing = NULL;
     g_autofree char *kept = NULL;
     g_autofree char *kept_contents = NULL;
-    const char *damaged = "[tags]\nred=file:///home/u/precious;\nthis line has no equals sign\n";
     const char *name;
 
     nautilus_tag_colors_flush (nautilus_tag_colors_get ());
@@ -352,7 +415,10 @@ test_unreadable_file_is_kept (void)
     fresh = g_object_new (NAUTILUS_TYPE_TAG_COLORS, NULL);
     g_test_assert_expected_messages ();
 
-    g_assert_false (nautilus_tag_colors_has_color (fresh, NAUTILUS_TAG_COLOR_RED));
+    for (int i = NAUTILUS_TAG_COLOR_NONE + 1; i < NAUTILUS_TAG_COLOR_LAST; i++)
+    {
+        g_assert_false (nautilus_tag_colors_has_color (fresh, i));
+    }
     g_assert_false (g_file_test (path, G_FILE_TEST_EXISTS));
 
     listing = g_dir_open (dir, 0, NULL);
@@ -360,6 +426,7 @@ test_unreadable_file_is_kept (void)
     {
         if (g_str_has_prefix (name, "tags.conf.unreadable-"))
         {
+            g_assert_null (kept);
             kept = g_build_filename (dir, name, NULL);
         }
     }
@@ -374,6 +441,75 @@ test_unreadable_file_is_kept (void)
     g_clear_pointer (&kept_contents, g_free);
     g_assert_true (g_file_get_contents (kept, &kept_contents, NULL, NULL));
     g_assert_cmpstr (kept_contents, ==, damaged);
+
+    g_assert_cmpint (g_unlink (kept), ==, 0);
+}
+
+/* One line GKeyFile cannot parse makes it reject the whole file. The store
+ * then starts empty, and its next save must not be what destroys the tags
+ * that were in there. This and the tests after it replace the file under the
+ * singleton, so they run last. */
+static void
+test_unreadable_file_is_kept (void)
+{
+    assert_damaged_file_is_kept ("[tags]\n"
+                                 "red=file:///home/u/precious;\n"
+                                 "this line has no equals sign\n");
+}
+
+/* A value GKeyFile cannot decode is refused only when its key is read, and
+ * reads as a colour without files: the same loss, one save later. */
+static void
+test_damaged_value_is_kept (void)
+{
+    assert_damaged_file_is_kept ("[tags]\n"
+                                 "red=file:///home/u/precious;file:///home/u/bad\\qescape;\n"
+                                 "blue=file:///home/u/fine;\n");
+    assert_damaged_file_is_kept ("[tags]\n"
+                                 "red=file:///home/u/not-utf8-\xff;\n");
+    assert_damaged_file_is_kept ("[tags]\n"
+                                 "blue=file:///home/u/fine;\n"
+                                 "file:///home/u/legacy=red\xff\n");
+    assert_damaged_file_is_kept ("[tags]\n"
+                                 "blue=file:///home/u/fine;\n"
+                                 "\n"
+                                 "[names]\n"
+                                 "blue=Work \xff\n");
+}
+
+/* A damaged file that cannot be put aside stays where it is, and is then the
+ * only copy of its tags: nothing may be written over it. */
+static void
+test_file_left_in_place_is_not_overwritten (void)
+{
+    g_autofree char *path = tags_conf_path ();
+    g_autofree char *dir = g_path_get_dirname (path);
+    g_autoptr (NautilusTagColors) fresh = NULL;
+    g_autofree char *contents = NULL;
+    const char *damaged = "[tags]\nred=file:///home/u/precious;\nthis line has no equals sign\n";
+
+    if (geteuid () == 0)
+    {
+        g_test_skip ("Root renames a file in a read-only folder");
+        return;
+    }
+
+    nautilus_tag_colors_flush (nautilus_tag_colors_get ());
+    write_tags_conf (damaged);
+    g_assert_cmpint (g_chmod (dir, 0500), ==, 0);
+
+    g_test_expect_message (NULL, G_LOG_LEVEL_WARNING, "*Could not read tag colors*");
+    fresh = g_object_new (NAUTILUS_TYPE_TAG_COLORS, NULL);
+    g_test_assert_expected_messages ();
+
+    g_assert_cmpint (g_chmod (dir, 0700), ==, 0);
+
+    nautilus_tag_colors_set_color (fresh, "file:///home/u/new", NAUTILUS_TAG_COLOR_GREEN);
+    nautilus_tag_colors_flush (fresh);
+    g_assert_true (g_file_get_contents (path, &contents, NULL, NULL));
+    g_assert_cmpstr (contents, ==, damaged);
+
+    g_assert_cmpint (g_unlink (path), ==, 0);
 }
 
 int
@@ -406,7 +542,11 @@ main (int argc, char *argv[])
     g_test_add_func ("/tag-colors/has-color-follows-every-change", test_has_color_follows_every_change);
     g_test_add_func ("/tag-colors/prune-drops-only-what-is-certainly-gone",
                      test_prune_drops_only_what_is_certainly_gone);
+    g_test_add_func ("/tag-colors/failed-save-is-tried-again", test_failed_save_is_tried_again);
     g_test_add_func ("/tag-colors/unreadable-file-is-kept", test_unreadable_file_is_kept);
+    g_test_add_func ("/tag-colors/damaged-value-is-kept", test_damaged_value_is_kept);
+    g_test_add_func ("/tag-colors/file-left-in-place-is-not-overwritten",
+                     test_file_left_in_place_is_not_overwritten);
 
     return g_test_run ();
 }

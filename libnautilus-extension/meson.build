@@ -51,6 +51,11 @@ libnautilus_extension_deps = [
   gio
 ]
 
+extension_libdir = get_option('extension_libdir')
+if extension_libdir == ''
+  extension_libdir = get_option('libdir')
+endif
+
 libnautilus_extension = shared_library(
   'nautilus-extension', [
     libnautilus_extension_sources,
@@ -61,7 +66,8 @@ libnautilus_extension = shared_library(
   dependencies: libnautilus_extension_deps,
   include_directories: nautilus_include_dirs,
   version: nautilus_extension_version,
-  install: true
+  install: true,
+  install_dir: extension_libdir
 )
 
 if get_option('introspection')

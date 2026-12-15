@@ -18,16 +18,16 @@ G_BEGIN_DECLS
 
 G_DECLARE_FINAL_TYPE (NautilusTagDirectory, nautilus_tag_directory, NAUTILUS, TAG_DIRECTORY, NautilusCollectionDirectory)
 
+NautilusTagDirectory *nautilus_tag_directory_new (void);
+
 /**
  * nautilus_tag_directory_get_uri_for_color:
  *
  * The location that lists every file carrying @color, for example
- * "tag:///red". Returns %NULL for %NAUTILUS_TAG_COLOR_NONE.
+ * "tag://red/". Returns %NULL for %NAUTILUS_TAG_COLOR_NONE.
  *
  * Returns: (transfer full) (nullable)
  */
-NautilusTagDirectory *nautilus_tag_directory_new (void);
-
 char *nautilus_tag_directory_get_uri_for_color (NautilusTagColor color);
 
 /**

@@ -73,3 +73,7 @@ option(
   value: '',
   description: 'Build with specified application ID',
 )
+option('extension_libdir',
+  type: 'string',
+  value: '',
+  description: 'Install the extension library in this directory and add it to the run path of Files, for a package that ships beside libnautilus-extension')

@@ -18,6 +18,7 @@
 #include <glib/gstdio.h>
 #include <gio/gio.h>
 #include <gio/gunixsocketaddress.h>
+#include <sys/un.h>
 
 #include <src/nautilus-file.h>
 #include <src/nautilus-global-preferences.h>
@@ -1108,6 +1109,21 @@ main (int   argc,
     /* Before anything asks GLib for the runtime directory, which it caches. */
     runtime_dir = g_dir_make_tmp ("nautilus-bigsearch-XXXXXX", &error);
     g_assert_no_error (error);
+
+    /* A long TMPDIR takes the socket's path past what a socket address
+     * holds. */
+    {
+        g_autofree char *socket_path = daemon_socket_path ();
+
+        if (strlen (socket_path) >= G_SIZEOF_MEMBER (struct sockaddr_un, sun_path))
+        {
+            g_rmdir (runtime_dir);
+            g_free (runtime_dir);
+            runtime_dir = g_mkdtemp (g_strdup ("/tmp/nautilus-bigsearch-XXXXXX"));
+            g_assert_nonnull (runtime_dir);
+        }
+    }
+
     g_setenv ("XDG_RUNTIME_DIR", runtime_dir, TRUE);
 
     g_test_init (&argc, &argv, NULL);

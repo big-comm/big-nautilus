@@ -181,3 +181,47 @@ msgstr "Dividir verticalmente"
 #: src/nautilus-terminal-widget.c:2341
 msgid "Close Pane"
 msgstr "Fechar painel"
+
+#: src/nautilus-window.c
+msgid "Close Tab?"
+msgstr "Fechar aba?"
+
+#: src/nautilus-window.c
+msgid "Closing this tab ends the command still running in its terminal."
+msgstr "Fechar esta aba encerra o comando que ainda está em execução no terminal dela."
+
+#: src/nautilus-window.c
+msgid "Close _Tab"
+msgstr "Fechar _aba"
+
+#: src/nautilus-window.c
+msgid "Close Window?"
+msgstr "Fechar janela?"
+
+#: src/nautilus-window.c
+msgid "Closing this window ends what is still running in its terminals."
+msgstr "Fechar esta janela encerra o que ainda está em execução nos terminais dela."
+
+#: src/nautilus-window.c
+msgid "Close _Window"
+msgstr "Fechar _janela"
+
+#: src/nautilus-window.c
+msgid "Close Other Tabs?"
+msgstr "Fechar as outras abas?"
+
+#: src/nautilus-window.c
+msgid "Closing the other tabs ends what is still running in their terminals."
+msgstr "Fechar as outras abas encerra o que ainda está em execução nos terminais delas."
+
+#: src/nautilus-application.c
+msgid "Quit?"
+msgstr "Sair?"
+
+#: src/nautilus-application.c
+msgid "Quitting ends what is still running in the terminals."
+msgstr "Sair encerra o que ainda está em execução nos terminais."
+
+#: src/nautilus-application.c
+msgid "_Quit"
+msgstr "_Sair"

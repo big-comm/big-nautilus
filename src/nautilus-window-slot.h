@@ -109,4 +109,5 @@ nautilus_window_slot_navigate (NautilusWindowSlot *self,
 void free_navigation_state (gpointer data);
 
 void nautilus_window_slot_toggle_terminal (NautilusWindowSlot *slot);
+gboolean nautilus_window_slot_close_interrupts_command (NautilusWindowSlot *slot);
 void nautilus_window_slot_update_terminal_location (NautilusWindowSlot *slot);

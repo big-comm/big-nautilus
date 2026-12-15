@@ -25,6 +25,11 @@
 /* Well after startup, when nothing waits on the disk any more. */
 #define PRUNE_DELAY_SECONDS 60
 
+/* Beside the colour of a removed file: another file was moved to its name
+ * since, so a file created there is not the removed one coming back. */
+#define REMOVED_NAME_TAKEN (1u << 8)
+G_STATIC_ASSERT (NAUTILUS_TAG_COLOR_LAST <= REMOVED_NAME_TAKEN);
+
 struct _NautilusTagColors
 {
     GObject parent_instance;
@@ -38,7 +43,8 @@ struct _NautilusTagColors
      * translated colour name is used instead. */
     char *names[NAUTILUS_TAG_COLOR_LAST];
 
-    /* URI -> colour of files removed during this session. Trashing a file
+    /* URI -> colour of files removed during this session, with
+     * REMOVED_NAME_TAKEN once another file was moved there. Trashing a file
      * removes it too, and it may come back: the tag is then put back with it.
      * Not saved. */
     GHashTable *removed;
@@ -53,6 +59,15 @@ struct _NautilusTagColors
 
     char *path;
     guint save_timeout_id;
+
+    /* Whether the table holds a change the file does not. Only a write that
+     * succeeded clears it, so one that failed is made again by the next
+     * change and by the flush at shutdown. */
+    gboolean unsaved;
+
+    /* The file could be neither read nor moved out of the way, and is the
+     * only copy of the tags in it: this session writes nothing. */
+    gboolean unread_file_in_place;
 };
 
 G_DEFINE_FINAL_TYPE (NautilusTagColors, nautilus_tag_colors, G_TYPE_OBJECT)
@@ -216,44 +231,45 @@ table_set (NautilusTagColors *self,
     }
 }
 
-static void
-load (NautilusTagColors *self)
+/* Whether reading a key left @error telling of a value that cannot be
+ * decoded. A key or a group that is not there is how a sound file looks for
+ * a colour nobody uses, and is cleared. */
+static gboolean
+value_is_damaged (GError **error)
 {
-    g_autoptr (GKeyFile) keyfile = g_key_file_new ();
-    g_autoptr (GError) error = NULL;
-    g_auto (GStrv) uris = NULL;
-
-    if (!g_key_file_load_from_file (keyfile, self->path, G_KEY_FILE_NONE, &error))
+    if (*error == NULL)
     {
-        /* A missing file is the normal first-run case, not a problem. */
-        if (!g_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
-        {
-            g_autoptr (GDateTime) now = g_date_time_new_now_local ();
-            g_autofree char *stamp = g_date_time_format (now, "%Y%m%d-%H%M%S");
-            g_autofree char *aside = g_strdup_printf ("%s.unreadable-%s", self->path, stamp);
-
-            /* One bad line makes GKeyFile reject the whole file. The next
-             * save would then write this empty state over every tag in it,
-             * so put it out of the way first: what can be recovered by hand
-             * stays recoverable. */
-            if (g_rename (self->path, aside) == 0)
-            {
-                g_warning ("Could not read tag colors from %s: %s. Kept as %s.",
-                           self->path, error->message, aside);
-            }
-            else
-            {
-                g_warning ("Could not read tag colors from %s: %s",
-                           self->path, error->message);
-            }
-        }
-        return;
+        return FALSE;
     }
+
+    if (g_error_matches (*error, G_KEY_FILE_ERROR, G_KEY_FILE_ERROR_KEY_NOT_FOUND) ||
+        g_error_matches (*error, G_KEY_FILE_ERROR, G_KEY_FILE_ERROR_GROUP_NOT_FOUND))
+    {
+        g_clear_error (error);
+        return FALSE;
+    }
+
+    return TRUE;
+}
+
+/* Returns: %FALSE with @error set at the first value that cannot be decoded;
+ * what was read until then is left in the store. */
+static gboolean
+read_tags (NautilusTagColors  *self,
+           GKeyFile           *keyfile,
+           GError            **error)
+{
+    g_auto (GStrv) uris = NULL;
 
     for (int i = NAUTILUS_TAG_COLOR_NONE + 1; i < NAUTILUS_TAG_COLOR_LAST; i++)
     {
         char *name = g_key_file_get_string (keyfile, "names",
-                                            nautilus_tag_color_get_name (i), NULL);
+                                            nautilus_tag_color_get_name (i), error);
+
+        if (value_is_damaged (error))
+        {
+            return FALSE;
+        }
 
         if (name != NULL && *name != '\0')
         {
@@ -272,7 +288,12 @@ load (NautilusTagColors *self)
     {
         g_auto (GStrv) list = g_key_file_get_string_list (keyfile, "tags",
                                                           nautilus_tag_color_get_name (i),
-                                                          NULL, NULL);
+                                                          NULL, error);
+
+        if (value_is_damaged (error))
+        {
+            return FALSE;
+        }
 
         for (guint j = 0; list != NULL && list[j] != NULL; j++)
         {
@@ -289,7 +310,7 @@ load (NautilusTagColors *self)
     uris = g_key_file_get_keys (keyfile, "tags", NULL, NULL);
     if (uris == NULL)
     {
-        return;
+        return TRUE;
     }
 
     for (guint i = 0; uris[i] != NULL; i++)
@@ -303,7 +324,12 @@ load (NautilusTagColors *self)
             continue;
         }
 
-        name = g_key_file_get_string (keyfile, "tags", uris[i], NULL);
+        name = g_key_file_get_string (keyfile, "tags", uris[i], error);
+        if (value_is_damaged (error))
+        {
+            return FALSE;
+        }
+
         color = color_from_name (name);
 
         if (color != NAUTILUS_TAG_COLOR_NONE)
@@ -311,6 +337,58 @@ load (NautilusTagColors *self)
             table_set (self, uris[i], color);
         }
     }
+
+    return TRUE;
+}
+
+static void
+load (NautilusTagColors *self)
+{
+    g_autoptr (GKeyFile) keyfile = g_key_file_new ();
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GDateTime) now = NULL;
+    g_autofree char *stamp = NULL;
+    g_autofree char *aside = NULL;
+
+    if (g_key_file_load_from_file (keyfile, self->path, G_KEY_FILE_NONE, &error) &&
+        read_tags (self, keyfile, &error))
+    {
+        return;
+    }
+
+    /* A missing file is the normal first-run case, not a problem. */
+    if (g_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
+    {
+        return;
+    }
+
+    /* Part of a file would be saved as if it were all of it. */
+    g_hash_table_remove_all (self->by_uri);
+    memset (self->counts, 0, sizeof self->counts);
+    for (int i = 0; i < NAUTILUS_TAG_COLOR_LAST; i++)
+    {
+        g_clear_pointer (&self->names[i], g_free);
+    }
+
+    now = g_date_time_new_now_local ();
+    stamp = g_date_time_format (now, "%Y%m%d-%H%M%S");
+    aside = g_strdup_printf ("%s.unreadable-%s", self->path, stamp);
+
+    /* One bad line makes GKeyFile reject the whole file, and one value it
+     * cannot decode reads as a colour without files. The next save would
+     * then write that state over every tag in the file, so put it out of the
+     * way first: what can be recovered by hand stays recoverable. */
+    if (g_rename (self->path, aside) == 0)
+    {
+        g_warning ("Could not read tag colors from %s: %s. Kept as %s.",
+                   self->path, error->message, aside);
+        return;
+    }
+
+    g_warning ("Could not read tag colors from %s: %s. It could not be put aside "
+               "either (%s), so tags are not saved in this session.",
+               self->path, error->message, g_strerror (errno));
+    self->unread_file_in_place = TRUE;
 }
 
 static gboolean
@@ -373,7 +451,10 @@ save_cb (gpointer user_data)
     if (!g_key_file_save_to_file (keyfile, self->path, &error))
     {
         g_warning ("Could not write tag colors to %s: %s", self->path, error->message);
+        return G_SOURCE_REMOVE;
     }
+
+    self->unsaved = FALSE;
 
     return G_SOURCE_REMOVE;
 }
@@ -381,6 +462,12 @@ save_cb (gpointer user_data)
 static void
 schedule_save (NautilusTagColors *self)
 {
+    if (self->unread_file_in_place)
+    {
+        return;
+    }
+
+    self->unsaved = TRUE;
     g_clear_handle_id (&self->save_timeout_id, g_source_remove);
     self->save_timeout_id = g_timeout_add (SAVE_DELAY_MS, save_cb, self);
 }
@@ -390,12 +477,8 @@ nautilus_tag_colors_finalize (GObject *object)
 {
     NautilusTagColors *self = NAUTILUS_TAG_COLORS (object);
 
-    if (self->save_timeout_id != 0)
-    {
-        /* Do not lose the last edits on shutdown. */
-        g_clear_handle_id (&self->save_timeout_id, g_source_remove);
-        save_cb (self);
-    }
+    /* Do not lose the last edits on shutdown. */
+    nautilus_tag_colors_flush (self);
 
     for (int i = 0; i < NAUTILUS_TAG_COLOR_LAST; i++)
     {
@@ -568,7 +651,7 @@ nautilus_tag_colors_flush (NautilusTagColors *self)
 {
     g_return_if_fail (NAUTILUS_IS_TAG_COLORS (self));
 
-    if (self->save_timeout_id != 0)
+    if (self->unsaved)
     {
         g_clear_handle_id (&self->save_timeout_id, g_source_remove);
         save_cb (self);
@@ -605,9 +688,11 @@ nautilus_tag_colors_move (NautilusTagColors *self,
 {
     g_autoptr (GPtrArray) inside = NULL;
     g_autofree char *old_prefix = NULL;
+    g_autofree char *new_prefix = NULL;
     NautilusTagColor color;
     GHashTableIter iter;
     gpointer key;
+    gpointer value;
     gboolean changed = FALSE;
 
     g_return_if_fail (NAUTILUS_IS_TAG_COLORS (self));
@@ -619,10 +704,30 @@ nautilus_tag_colors_move (NautilusTagColors *self,
         return;
     }
 
-    /* Out of the trash and back where it was. */
+    new_prefix = g_str_has_suffix (new_uri, "/")
+                 ? g_strdup (new_uri)
+                 : g_strconcat (new_uri, "/", NULL);
+
     if (g_str_has_prefix (old_uri, "trash:"))
     {
+        /* Out of the trash and back where it was. */
         nautilus_tag_colors_file_restored (self, new_uri);
+    }
+    else
+    {
+        /* Another file than the one removed at that name, or inside it: a
+         * later rewrite of what arrives must not restore that one's tag. The
+         * removed file may still come out of the trash. */
+        g_hash_table_iter_init (&iter, self->removed);
+        while (g_hash_table_iter_next (&iter, &key, &value))
+        {
+            if (g_str_equal (key, new_uri) || g_str_has_prefix (key, new_prefix))
+            {
+                g_hash_table_iter_replace (&iter,
+                                           GUINT_TO_POINTER (GPOINTER_TO_UINT (value) |
+                                                             REMOVED_NAME_TAKEN));
+            }
+        }
     }
 
     /* "report.odt" renamed to "report.odt~" is an editor putting the old
@@ -664,8 +769,7 @@ nautilus_tag_colors_move (NautilusTagColors *self,
     {
         const char *inside_uri = g_ptr_array_index (inside, i);
         NautilusTagColor inside_color = nautilus_tag_colors_get_color (self, inside_uri);
-        g_autofree char *moved_uri = g_strconcat (new_uri,
-                                                  g_str_has_suffix (new_uri, "/") ? "" : "/",
+        g_autofree char *moved_uri = g_strconcat (new_prefix,
                                                   inside_uri + strlen (old_prefix),
                                                   NULL);
 
@@ -720,10 +824,27 @@ nautilus_tag_colors_file_restored (NautilusTagColors *self,
      * is the newer decision. */
     if (nautilus_tag_colors_get_color (self, uri) == NAUTILUS_TAG_COLOR_NONE)
     {
-        nautilus_tag_colors_set_color (self, uri, GPOINTER_TO_UINT (value));
+        nautilus_tag_colors_set_color (self, uri,
+                                       GPOINTER_TO_UINT (value) & ~REMOVED_NAME_TAKEN);
     }
 
     g_hash_table_remove (self->removed, uri);
+}
+
+void
+nautilus_tag_colors_file_created (NautilusTagColors *self,
+                                  const char        *uri)
+{
+    gpointer value;
+
+    g_return_if_fail (NAUTILUS_IS_TAG_COLORS (self));
+    g_return_if_fail (uri != NULL);
+
+    if (g_hash_table_lookup_extended (self->removed, uri, NULL, &value) &&
+        (GPOINTER_TO_UINT (value) & REMOVED_NAME_TAKEN) == 0)
+    {
+        nautilus_tag_colors_file_restored (self, uri);
+    }
 }
 
 /* Whether the file behind @uri is known to be gone for good, as opposed to

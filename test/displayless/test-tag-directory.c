@@ -8,7 +8,9 @@
 #include <glib.h>
 
 #include "nautilus-directory.h"
+#include "nautilus-directory-notify.h"
 #include "nautilus-file.h"
+#include "nautilus-file-changes-queue.h"
 #include "nautilus-file-utilities.h"
 #include "nautilus-tag-colors.h"
 #include "nautilus-tag-directory.h"
@@ -209,6 +211,144 @@ test_unknown_colour_is_empty (void)
     untag_everything ();
 }
 
+/* A file moved onto a tagged one takes its name, and with it the tag: the
+ * object the folder held is gone and another one answers for the URI. */
+static void
+test_overwritten_member_gives_way (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    g_autoptr (NautilusDirectory) red = NULL;
+    g_autoptr (GFile) from = g_file_new_for_uri (URI_TWO);
+    g_autoptr (GFile) to = g_file_new_for_uri (URI_ONE);
+    g_autolist (NautilusFile) listed = NULL;
+    NautilusFile *two = nautilus_file_get_by_uri (URI_TWO);
+    gpointer two_alive = two;
+
+    g_object_add_weak_pointer (G_OBJECT (two), &two_alive);
+
+    nautilus_tag_colors_set_color (colors, URI_ONE, NAUTILUS_TAG_COLOR_RED);
+    nautilus_tag_colors_set_color (colors, URI_THREE, NAUTILUS_TAG_COLOR_RED);
+    red = directory_for (NAUTILUS_TAG_COLOR_RED);
+    nautilus_directory_force_reload (red);
+
+    nautilus_directory_notify_files_moved (&(GList) { .data = &(GFilePair) { from, to } });
+    assert_lists (red, (const char * const []) { URI_ONE, URI_THREE, NULL });
+    listed = nautilus_directory_get_file_list (red);
+    g_assert_nonnull (g_list_find (listed, two));
+
+    nautilus_tag_colors_file_removed (colors, URI_ONE);
+    g_assert_nonnull (two_alive);
+    assert_lists (red, (const char * const []) { URI_THREE, NULL });
+
+    g_object_remove_weak_pointer (G_OBJECT (two), &two_alive);
+    nautilus_file_unref (two);
+    untag_everything ();
+}
+
+/* A volume that goes away takes its files out of reach, not out of existence:
+ * their tags have to be there when it is mounted again. */
+static void
+test_unmounted_file_keeps_its_tag (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    g_autoptr (GFile) held_location = g_file_new_for_uri (URI_ONE);
+    g_autoptr (GFile) unheld_location = g_file_new_for_uri (URI_TWO);
+    g_autoptr (GFile) removed_location = g_file_new_for_uri (URI_THREE);
+    g_autoptr (NautilusFile) held = nautilus_file_get (held_location);
+
+    nautilus_tag_colors_set_color (colors, URI_ONE, NAUTILUS_TAG_COLOR_RED);
+    nautilus_tag_colors_set_color (colors, URI_TWO, NAUTILUS_TAG_COLOR_RED);
+    nautilus_tag_colors_set_color (colors, URI_THREE, NAUTILUS_TAG_COLOR_RED);
+
+    nautilus_file_changes_queue_file_unmounted (held_location);
+    nautilus_file_changes_queue_file_removed (removed_location);
+    nautilus_file_changes_queue_file_unmounted (unheld_location);
+    /* Some monitors report an unmounted location as deleted too. */
+    nautilus_file_changes_queue_file_removed (unheld_location);
+    nautilus_file_changes_consume_changes ();
+
+    g_assert_true (nautilus_file_is_gone (held));
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, URI_ONE), ==, NAUTILUS_TAG_COLOR_RED);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, URI_TWO), ==, NAUTILUS_TAG_COLOR_RED);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, URI_THREE), ==, NAUTILUS_TAG_COLOR_NONE);
+
+    untag_everything ();
+}
+
+static void
+report_removed_then_added (GFile *location)
+{
+    nautilus_file_changes_queue_file_removed (location);
+    nautilus_file_changes_queue_file_added (location);
+    nautilus_file_changes_consume_changes ();
+}
+
+/* A file removed and then reported as added came back, whoever did it: a
+ * program that rewrites by deleting and creating, another one's restore from
+ * the trash. A file moved to that name is another file. */
+static void
+test_file_added_again_gets_its_tag_back (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    const char *rewritten_uri = "file:///home/u/rewritten";
+    const char *replaced_uri = "file:///home/u/replaced";
+    g_autoptr (GFile) rewritten = g_file_new_for_uri (rewritten_uri);
+    g_autoptr (GFile) replaced = g_file_new_for_uri (replaced_uri);
+    g_autoptr (GFile) elsewhere = g_file_new_for_uri ("file:///home/u/elsewhere");
+    g_autoptr (NautilusDirectory) red = NULL;
+
+    nautilus_tag_colors_set_color (colors, rewritten_uri, NAUTILUS_TAG_COLOR_RED);
+    red = directory_for (NAUTILUS_TAG_COLOR_RED);
+    nautilus_directory_force_reload (red);
+
+    report_removed_then_added (rewritten);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, rewritten_uri), ==, NAUTILUS_TAG_COLOR_RED);
+    assert_lists (red, (const char * const []) { rewritten_uri, NULL });
+
+    /* What the user decided since then is not undone by the next rewrite. */
+    nautilus_tag_colors_set_color (colors, rewritten_uri, NAUTILUS_TAG_COLOR_NONE);
+    report_removed_then_added (rewritten);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, rewritten_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+
+    nautilus_tag_colors_set_color (colors, replaced_uri, NAUTILUS_TAG_COLOR_RED);
+    nautilus_file_changes_queue_file_removed (replaced);
+    nautilus_file_changes_queue_file_moved (elsewhere, replaced);
+    nautilus_file_changes_consume_changes ();
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, replaced_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+
+    report_removed_then_added (replaced);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, replaced_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+}
+
+/* A file that had the name of a trashed one for a while took nothing from it:
+ * the trashed file is restored with its tag. */
+static void
+test_trashed_file_keeps_its_tag_through_a_namesake (void)
+{
+    NautilusTagColors *colors = nautilus_tag_colors_get ();
+    const char *trashed_uri = "file:///home/u/trashed";
+    g_autoptr (GFile) trashed = g_file_new_for_uri (trashed_uri);
+    g_autoptr (GFile) in_trash = g_file_new_for_uri ("trash:///trashed");
+    g_autoptr (GFile) other = g_file_new_for_uri ("file:///home/u/other");
+
+    nautilus_tag_colors_set_color (colors, trashed_uri, NAUTILUS_TAG_COLOR_RED);
+    nautilus_file_changes_queue_file_removed (trashed);
+    nautilus_file_changes_consume_changes ();
+
+    nautilus_file_changes_queue_file_moved (other, trashed);
+    nautilus_file_changes_consume_changes ();
+    report_removed_then_added (trashed);
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, trashed_uri), ==, NAUTILUS_TAG_COLOR_NONE);
+    nautilus_file_changes_queue_file_moved (trashed, other);
+    nautilus_file_changes_consume_changes ();
+
+    nautilus_file_changes_queue_file_moved (in_trash, trashed);
+    nautilus_file_changes_consume_changes ();
+    g_assert_cmpint (nautilus_tag_colors_get_color (colors, trashed_uri), ==, NAUTILUS_TAG_COLOR_RED);
+
+    untag_everything ();
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -230,6 +370,14 @@ main (int   argc,
     g_test_add_func ("/tag-directory/monitor-reports-current-files",
                      test_monitor_reports_current_files);
     g_test_add_func ("/tag-directory/unknown-colour-is-empty", test_unknown_colour_is_empty);
+    g_test_add_func ("/tag-directory/overwritten-member-gives-way",
+                     test_overwritten_member_gives_way);
+    g_test_add_func ("/tag-directory/unmounted-file-keeps-its-tag",
+                     test_unmounted_file_keeps_its_tag);
+    g_test_add_func ("/tag-directory/file-added-again-gets-its-tag-back",
+                     test_file_added_again_gets_its_tag_back);
+    g_test_add_func ("/tag-directory/trashed-file-keeps-its-tag-through-a-namesake",
+                     test_trashed_file_keeps_its_tag_through_a_namesake);
 
     return g_test_run ();
 }

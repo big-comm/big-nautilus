@@ -216,10 +216,10 @@ nautilus_file_changes_consume_changes (void)
                 /* Mark unmounted files before notifying their removal, for
                  * clients to know this is why the file is gone. */
                 nautilus_directory_mark_files_unmounted (unmounts);
-                g_clear_list (&unmounts, g_object_unref);
 
                 deletions = g_list_reverse (deletions);
-                nautilus_directory_notify_files_removed (deletions);
+                nautilus_directory_notify_files_removed (deletions, unmounts);
+                g_clear_list (&unmounts, g_object_unref);
                 g_list_free_full (deletions, g_object_unref);
                 deletions = NULL;
             }

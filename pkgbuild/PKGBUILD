@@ -11,10 +11,10 @@ pkgbase=big-nautilus
 pkgname=big-nautilus
 pkgdesc="File manager for BigLinux - GNOME Files with an embedded terminal, colour tags and more"
 pkgver=51.1
-pkgrel=4
-conflicts=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
-provides=('nautilus')
-replaces=('nautilus' 'nautilus-share' 'nautilus-with-terminal')
+pkgrel=7
+conflicts=('nautilus' 'nautilus-with-terminal')
+provides=("nautilus=${pkgver}")
+replaces=('nautilus' 'nautilus-with-terminal')
 url="https://github.com/big-comm/${pkgname}"
 arch=(x86_64)
 license=(GPL-3.0-or-later)
@@ -47,6 +47,7 @@ depends=(
   libadwaita
   libcloudproviders
   libgexiv2
+  libnautilus-extension
   libportal
   libportal-gtk4
   libx11
@@ -75,9 +76,14 @@ install=pkgbuild.install
 
 build() {
   # docs also installs the man pages.
+  # The extension library this tree builds goes to a directory of its own,
+  # found through the run path, so the package does not conflict with
+  # libnautilus-extension. That package stays a dependency for the
+  # extensions of other packages, which need it installed.
   local meson_options=(
     -D docs=true
     -D selinux=disabled
+    -D extension_libdir="/usr/lib/${pkgname}"
   )
 
   # --wrap-mode=default overrides arch-meson's --wrap-mode=nodownload: Nautilus
@@ -89,19 +95,17 @@ build() {
 }
 
 package() {
-  depends+=(libnautilus-extension.so)
   groups=(gnome)
 
   meson install -C build --destdir "$pkgdir"
 
-  # The extension library and its API reference are the ones GNOME Files
-  # builds, unchanged, and the libnautilus-extension packages own these paths.
-  rm -r "$pkgdir"/usr/include \
-    "$pkgdir"/usr/lib/girepository-1.0 \
-    "$pkgdir"/usr/lib/libnautilus-extension.so* \
-    "$pkgdir"/usr/lib/pkgconfig \
-    "$pkgdir"/usr/share/doc \
-    "$pkgdir"/usr/share/gir-1.0
+  # An extension built against libnautilus-extension asks for the same
+  # soname and gets the copy Files has already loaded. What a build against
+  # the library reads stays with libnautilus-extension.
+  rm "$pkgdir/usr/lib/$pkgname/libnautilus-extension.so"
+  rm -r "$pkgdir"/usr/include "$pkgdir"/usr/lib/pkgconfig \
+    "$pkgdir"/usr/lib/girepository-1.0 "$pkgdir"/usr/share/gir-1.0 \
+    "$pkgdir"/usr/share/doc
 }
 
 # vim:set sw=2 sts=-1 et:

@@ -1022,8 +1022,8 @@ file_list_free_full (GList *list)
     g_list_free_full (list, (GDestroyNotify) g_object_unref);
 }
 
-void
-nautilus_directory_notify_files_added (GList *files)
+static void
+notify_files_added_internal (GList *files)
 {
     /* Make a list of added files in each directory. */
     g_autoptr (GHashTable) added_lists =
@@ -1097,6 +1097,23 @@ nautilus_directory_notify_files_added (GList *files)
 }
 
 void
+nautilus_directory_notify_files_added (GList *files)
+{
+    /* A file reported as added where a tagged one was removed came back:
+     * rewritten by deleting and creating it, or restored from the trash by
+     * another program. One moved to that name is another file, which is why
+     * nautilus_directory_notify_files_moved() does not come through here. */
+    for (GList *p = files; p != NULL; p = p->next)
+    {
+        g_autofree char *uri = g_file_get_uri (p->data);
+
+        nautilus_tag_colors_file_created (nautilus_tag_colors_get (), uri);
+    }
+
+    notify_files_added_internal (files);
+}
+
+void
 nautilus_directory_notify_files_changed (GList *files)
 {
     /* Make a list of changed files in each directory. */
@@ -1157,7 +1174,8 @@ nautilus_directory_mark_files_unmounted (GList *files)
 }
 
 void
-nautilus_directory_notify_files_removed (GList *files)
+nautilus_directory_notify_files_removed (GList *files,
+                                         GList *unmounted)
 {
     /* Make a list of changed files in each directory. */
     g_autoptr (GHashTable) changed_lists =
@@ -1172,12 +1190,21 @@ nautilus_directory_notify_files_removed (GList *files)
     {
         GFile *location = p->data;
 
+        gboolean is_unmounted = FALSE;
+
+        for (GList *l = unmounted; l != NULL && !is_unmounted; l = l->next)
+        {
+            is_unmounted = g_file_equal (l->data, location);
+        }
+
         /* Drop the colour tag of a file reported as removed. Deciding this
          * by testing the filesystem would be wrong, because a tagged file on
          * an unmounted volume also fails to exist; being told about the
-         * removal leaves no room for that guess. Going to the trash counts
+         * removal leaves no room for that guess, which is why a location
+         * that went with its volume keeps the tag. Going to the trash counts
          * as a removal too, so the store keeps the tag at hand for a file
          * that is restored. */
+        if (!is_unmounted)
         {
             g_autofree char *gone_uri = g_file_get_uri (location);
 
@@ -1454,7 +1481,7 @@ nautilus_directory_notify_files_moved (GList *file_pairs)
     g_hash_table_foreach (parent_directories, (GHFunc) nautilus_directory_invalidate_count, NULL);
 
     /* Separate handling for brand new file objects. */
-    nautilus_directory_notify_files_added (new_files_list);
+    notify_files_added_internal (new_files_list);
 }
 
 gboolean
