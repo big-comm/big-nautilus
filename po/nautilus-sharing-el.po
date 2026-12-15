@@ -131,10 +131,10 @@ msgstr ""
 "αφού προστεθεί."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
 "Το Samba δεν έχει ρυθμιστεί για κοινή χρήση φακέλων. Εγκαταστήστε το "
-"manjaro-settings-samba."
+"biglinux-settings-samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

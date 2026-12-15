@@ -124,9 +124,9 @@ msgstr ""
 "tilføjet den."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba er ikke sat op til at dele mapper. Installér manjaro-settings-samba."
+"Samba er ikke sat op til at dele mapper. Installér biglinux-settings-samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

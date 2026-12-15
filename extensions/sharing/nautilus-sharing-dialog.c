@@ -593,7 +593,7 @@ show_unavailable (ShareDialog  *self,
     }
     else if (g_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
     {
-        reason = _("Samba is not set up to share folders. Install manjaro-settings-samba.");
+        reason = _("Samba is not set up to share folders. Install biglinux-settings-samba.");
     }
 
     adw_preferences_row_set_title (ADW_PREFERENCES_ROW (row),

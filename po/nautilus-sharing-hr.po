@@ -123,9 +123,9 @@ msgstr ""
 "dodavanja."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba nije postavljena za dijeljenje mapa. Instalirajte manjaro-settings-"
+"Samba nije postavljena za dijeljenje mapa. Instalirajte biglinux-settings-"
 "samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c

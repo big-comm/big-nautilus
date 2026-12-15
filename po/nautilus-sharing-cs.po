@@ -121,9 +121,9 @@ msgstr ""
 "Váš účet musí být ve skupině sambashare. Po přidání se znovu přihlaste."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba není nastavena ke sdílení složek. Nainstalujte manjaro-settings-samba."
+"Samba není nastavena ke sdílení složek. Nainstalujte biglinux-settings-samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

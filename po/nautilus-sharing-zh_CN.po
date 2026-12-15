@@ -111,8 +111,8 @@ msgid ""
 msgstr "你的账户需要加入 sambashare 组。加入后请重新登录。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
-msgstr "Samba 未配置文件夹共享。请安装 manjaro-settings-samba。"
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
+msgstr "Samba 未配置文件夹共享。请安装 biglinux-settings-samba。"
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

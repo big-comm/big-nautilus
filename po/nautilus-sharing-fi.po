@@ -124,9 +124,9 @@ msgstr ""
 " lisätty."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Sambaa ei ole määritetty jakamaan kansioita. Asenna manjaro-settings-samba."
+"Sambaa ei ole määritetty jakamaan kansioita. Asenna biglinux-settings-samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
 msgid "Sharing is not available on this computer"

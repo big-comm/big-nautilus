@@ -59,8 +59,7 @@ depends=(
   xdg-user-dirs-gtk
 )
 optdepends=(
-  'manjaro-settings-samba: share folders on the network'
-  'biglinux-settings-samba: set the Samba password of folders that are not public'
+  'biglinux-settings-samba: share folders on the network and set their Samba password'
 )
 makedepends=(
   appstream

@@ -111,7 +111,7 @@ msgid ""
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
 
 #: extensions/sharing/nautilus-sharing-dialog.c

@@ -123,9 +123,9 @@ msgstr ""
 "увійдіть знову."
 
 #: extensions/sharing/nautilus-sharing-dialog.c
-msgid "Samba is not set up to share folders. Install manjaro-settings-samba."
+msgid "Samba is not set up to share folders. Install biglinux-settings-samba."
 msgstr ""
-"Samba не налаштована для спільного доступу до тек. Встановіть manjaro-"
+"Samba не налаштована для спільного доступу до тек. Встановіть biglinux-"
 "settings-samba."
 
 #: extensions/sharing/nautilus-sharing-dialog.c

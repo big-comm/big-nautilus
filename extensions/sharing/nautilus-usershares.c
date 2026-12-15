@@ -14,7 +14,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* The "usershare path" manjaro-settings-samba sets: one file per share, named
+/* The "usershare path" biglinux-settings-samba sets: one file per share, named
  * by the share's name in lower case, readable by the sambashare group. */
 #ifndef USERSHARE_DIR
 #define USERSHARE_DIR "/var/lib/samba/usershare"
@@ -29,8 +29,8 @@
  * pkexec, and no other (biglinux-settings-samba). */
 #define PASSWORD_HELPER "/usr/lib/biglinux-settings-samba/samba-password"
 #define SAMBA_UNIT "smb.service"
-/* biglinux-settings-samba's target: it starts nmb beside smb, so a
- * shared folder also shows in Windows' network list. */
+/* biglinux-settings-samba's target: it starts nmb beside smb, so the
+ * computer also answers to its name on the network. */
 #define SHARES_TARGET "biglinux-samba-shares.target"
 
 /* Everyone, by its well-known SID: net turns a name such as "Everyone" into a
