@@ -95,7 +95,6 @@ filesystem. Measured on one machine, searching the same tree:
 | Engine | Median latency |
 |---|---|
 | BigSearch | **0.54 ms** |
-| LocalSearch (Tracker) | 43–200 ms |
 | Directory traversal | seconds |
 
 The location you are searching in, and any type or modification-date filter,
@@ -103,16 +102,15 @@ are pushed into the index rather than applied afterwards. When the search is
 set to look inside files, the daemon does that too, from the same index.
 
 A search is as slow as its slowest engine, so when the daemon answers it has
-the search to itself: neither the directory walk nor LocalSearch runs next to
-it. Measured on one home folder, for a single letter typed, LocalSearch took
-11 seconds to answer and the walk matched 66,926 entries; the daemon answers
-in 3 to 80 ms. The other engines only step in where the daemon cannot answer:
+the search to itself. Measured on one home folder, for a single letter typed,
+the directory walk matched 66,926 entries; the daemon answers in 3 to 80 ms.
+The walk only steps in where the daemon cannot answer:
 
 - when it fails, or says it does not index the folder searched, or has not
   finished its first pass over the disk;
-- in the trash, recent files, tag folders and remote locations, when
-  searching the current folder only, and when filtering by access or
-  creation date.
+- in the trash, recent files, tag folders and remote locations;
+- when searching the current folder only, or filtering by access or creation
+  date, unless the search is to look inside files.
 
 Two things the index leaves out are therefore not found below the current
 folder while the daemon is answering: hidden files, and by default whatever a

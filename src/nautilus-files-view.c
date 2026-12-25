@@ -3693,18 +3693,6 @@ nautilus_files_view_set_location (NautilusFilesView *self,
 }
 
 static GtkWidget *
-build_search_settings_button (void)
-{
-    GtkWidget *button = gtk_button_new_with_mnemonic (_("Search _Settings"));
-
-    gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
-    gtk_widget_add_css_class (button, "pill");
-    gtk_actionable_set_action_name (GTK_ACTIONABLE (button), "app.search-settings");
-
-    return button;
-}
-
-static GtkWidget *
 build_search_everywhere_button (void)
 {
     GtkWidget *button = gtk_button_new_with_mnemonic (_("Search _Everywhere"));
@@ -3736,9 +3724,7 @@ nautilus_files_view_update_status_overlay (NautilusFilesView *self)
             if (global_search)
             {
                 adw_status_page_set_icon_name (status_page, "edit-find-symbolic");
-                adw_status_page_set_description (status_page,
-                                                 _("More locations can be added to search in the settings"));
-                adw_status_page_set_child (status_page, build_search_settings_button ());
+                adw_status_page_set_description (status_page, NULL);
             }
             else
             {

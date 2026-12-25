@@ -350,23 +350,6 @@ test_tag_dropped_with_trashed_file (NautilusWindow *window)
 }
 
 static gboolean
-localsearch_activatable (void)
-{
-    g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
-    g_autoptr (GVariant) reply = NULL;
-    g_autofree const char **names = NULL;
-
-    reply = g_dbus_connection_call_sync (bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
-                                         "org.freedesktop.DBus", "ListActivatableNames",
-                                         NULL, G_VARIANT_TYPE ("(as)"), G_DBUS_CALL_FLAGS_NONE,
-                                         -1, NULL, NULL);
-    g_assert_nonnull (reply);
-    g_variant_get (reply, "(^a&s)", &names);
-
-    return g_strv_contains (names, "org.freedesktop.Tracker3.Miner.Files");
-}
-
-static gboolean
 search_finished (gpointer window)
 {
     return !nautilus_window_slot_get_allow_stop (active_slot (window)) && is_loaded (window);
@@ -379,19 +362,11 @@ test_search_finds_episodes (NautilusWindow *window)
     g_autoptr (GFile) location = g_file_new_for_path (folder);
     g_auto (GStrv) names = NULL;
 
-    /* Without it the search falls back to walking the folder, after saying so. */
-    if (!localsearch_activatable ())
-    {
-        g_test_expect_message ("nautilus-search", G_LOG_LEVEL_WARNING,
-                               "Could not establish a connection to Localsearch*");
-    }
-
     nautilus_query_set_text (query, "E21");
     nautilus_query_set_location (query, location);
     nautilus_window_slot_search (active_slot (window), query);
     spin (300);
     wait_for (search_finished, window, 30, "the search to finish");
-    g_test_assert_expected_messages ();
 
     names = shown_names (window);
     /* Episode 4 went to the trash earlier on. */

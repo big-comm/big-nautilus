@@ -13,12 +13,13 @@ This is a fork of GNOME Files (Nautilus), the default file manager for GNOME des
 - VTE >= 0.78.0 (for terminal widget, vte-2.91-gtk4)
 - glycin >= 2 (image loader)
 - blueprint-compiler >= 0.19.0 (build-time, for .blp UIs)
-- TinySPARQL >= 3.8 (for search and metadata)
+- TinySPARQL >= 3.8 (for starred files)
+- gexiv2 >= 0.16 and GStreamer (for the metadata of batch renaming)
 - libgxdp (portal helper, built as a subproject)
 
 **Runtime Dependencies:**
 - Bubblewrap (for sandboxing)
-- LocalSearch (for fast search, metadata extraction, starred files, batch renaming)
+- big-search (for fast search by name and content)
 - xdg-user-dirs-gtk (for default bookmarks and localization)
 
 ## Build System
@@ -116,7 +117,7 @@ The application supports multiple view modes through a hierarchical architecture
 ### Search Architecture
 
 Multiple search engines work together:
-- **NautilusSearchEngineLocalsearch**: Uses Tracker/LocalSearch for indexed search
+- **NautilusSearchEngineBigsearch**: Asks the BigSearch daemon for indexed search
 - **NautilusSearchEngineSimple**: Fallback directory traversal search
 - **NautilusSearchEngineRecent**: Recent files search
 - **NautilusSearchEngineModel**: Searches current model

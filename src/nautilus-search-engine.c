@@ -16,7 +16,6 @@
 #include "nautilus-query.h"
 #include "nautilus-search-engine-model.h"
 #include "nautilus-search-engine-bigsearch.h"
-#include "nautilus-search-engine-localsearch.h"
 #include "nautilus-search-engine-recent.h"
 #include "nautilus-search-engine-simple.h"
 #include "nautilus-search-hit.h"
@@ -30,7 +29,6 @@ struct _NautilusSearchEngine
 
     NautilusSearchType search_type;
 
-    NautilusSearchProvider *localsearch;
     NautilusSearchProvider *bigsearch;
     NautilusSearchProvider *model;
     NautilusSearchProvider *recent;
@@ -143,14 +141,6 @@ search_engine_start_provider (NautilusSearchProvider *provider,
     }
 }
 
-/* The ones that go to the disk or to another process, and take their time. */
-static void
-search_engine_start_slow_providers (NautilusSearchEngine *self)
-{
-    search_engine_start_provider (self->localsearch, self);
-    search_engine_start_provider (self->simple, self);
-}
-
 /* Starts @provider and reports whether it took the search on. A provider
  * declines when it has nothing to offer for this query -- the BigSearch one
  * does so when its daemon is not there, or for what its index does not cover. */
@@ -188,25 +178,25 @@ search_engine_start_real (NautilusSearchEngine *self)
     /* A search is as slow as its slowest provider: it is not finished, and
      * the view keeps taking in results, until the last one is done. Measured
      * on one home folder, for a single letter typed: BigSearch answers in 3
-     * to 80 ms, LocalSearch in 11 seconds, and the directory walk visits
-     * over a million entries and hands back tens of thousands of them.
+     * to 80 ms, and the directory walk visits over a million entries and
+     * hands back tens of thousands of them.
      *
      * So when BigSearch takes the search, it has it to itself. It covers
      * the names the walk would find and, when the search is to look inside
-     * the files, the contents LocalSearch would find, from one index that
-     * follows the filesystem with inotify.
+     * the files, their contents, from one index that follows the filesystem
+     * with inotify.
      *
-     * Decided here rather than inside the other engines because only this
+     * Decided here rather than inside the walk because only this
      * one knows which providers the search asked for: a search set up for
      * the simple provider alone must still use it. And decided per search,
-     * so that stopping the daemon hands the others their job back.
+     * so that stopping the daemon hands the walk its job back.
      *
      * Taking the search is not answering it: should the daemon then fail,
      * or know nothing of the folder, search_provider_bigsearch_finished()
-     * starts the others after all. */
+     * starts the walk after all. */
     if (!search_engine_start_provider_if (self->bigsearch, self))
     {
-        search_engine_start_slow_providers (self);
+        search_engine_start_provider (self->simple, self);
     }
 
     self->starting = FALSE;
@@ -253,10 +243,6 @@ nautilus_search_engine_start (NautilusSearchEngine *self,
 static void
 search_engine_stop_providers (NautilusSearchEngine *self)
 {
-    if (self->localsearch != NULL)
-    {
-        nautilus_search_provider_stop (self->localsearch);
-    }
     if (self->model != NULL)
     {
         nautilus_search_provider_stop (self->model);
@@ -524,8 +510,8 @@ search_provider_bigsearch_finished (NautilusSearchEngine *self)
     if (self->running && !self->restart && !self->stopped &&
         nautilus_search_engine_bigsearch_needs_fallback (NAUTILUS_SEARCH_ENGINE_BIGSEARCH (self->bigsearch)))
     {
-        g_debug ("BigSearch had no answer, falling back to the other providers");
-        search_engine_start_slow_providers (self);
+        g_debug ("BigSearch had no answer, falling back to the directory walk");
+        search_engine_start_provider (self->simple, self);
     }
 
     search_provider_finished (self);
@@ -581,8 +567,6 @@ nautilus_search_engine_set_search_type (NautilusSearchEngine *self,
 
     self->search_type = search_type;
 
-    setup_provider (self, &self->localsearch, NAUTILUS_SEARCH_TYPE_LOCALSEARCH,
-                    (CreateFunc) nautilus_search_engine_localsearch_new);
     setup_provider (self, &self->bigsearch, NAUTILUS_SEARCH_TYPE_BIGSEARCH,
                     (CreateFunc) nautilus_search_engine_bigsearch_new);
     setup_provider (self, &self->model, NAUTILUS_SEARCH_TYPE_MODEL,
@@ -601,7 +585,6 @@ nautilus_search_engine_finalize (GObject *object)
     g_hash_table_destroy (self->uris);
     search_engine_drop_held (self);
 
-    g_clear_object (&self->localsearch);
     g_clear_object (&self->bigsearch);
     g_clear_object (&self->recent);
     g_clear_object (&self->model);

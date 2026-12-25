@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include <glib-object.h>
+#include <gio/gio.h>
 
 #include "nautilus-search-provider.h"
 
@@ -41,5 +41,18 @@ gboolean nautilus_search_engine_bigsearch_is_available (void);
  * provider reported itself finished.
  */
 gboolean nautilus_search_engine_bigsearch_needs_fallback (NautilusSearchEngineBigsearch *self);
+
+/**
+ * nautilus_search_engine_bigsearch_covers_async:
+ *
+ * Asks the daemon whether it indexes @location. A daemon that is not running
+ * or gives no usable answer indexes nothing; the only error is cancellation.
+ */
+void     nautilus_search_engine_bigsearch_covers_async (GFile               *location,
+                                                        GCancellable        *cancellable,
+                                                        GAsyncReadyCallback  callback,
+                                                        gpointer             user_data);
+gboolean nautilus_search_engine_bigsearch_covers_finish (GAsyncResult  *result,
+                                                         GError       **error);
 
 G_END_DECLS

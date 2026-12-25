@@ -70,7 +70,6 @@ workflow:
             libselinux-devel
             gettext
             libgexiv2-devel
-            localsearch
             blueprint-compiler
             gnome-desktop4-devel
             gnome-autoar-devel

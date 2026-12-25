@@ -29,13 +29,7 @@
     "--talk-name=org.gnome.Settings",
     "--talk-name=org.gnome.Console",
     "--talk-name=org.gnome.Mutter.ServiceChannel",
-    "--env=DCONF_USER_CONFIG_DIR=.config/dconf",
-    "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:Audio",
-    "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:Documents",
-    "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:FileSystem",
-    "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:Pictures",
-    "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:Music",
-    "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:Video"
+    "--env=DCONF_USER_CONFIG_DIR=.config/dconf"
   ],
   "modules": [
     {
@@ -86,39 +80,6 @@
           "type": "git",
           "url": "https://gitlab.gnome.org/GNOME/gexiv2.git",
           "tag": "0.16.2"
-        }
-      ]
-    },
-    {
-      "name": "localsearch",
-      "buildsystem": "meson",
-      "cleanup": [
-        "/bin",
-        "/etc"
-      ],
-      "config-opts": [
-        "-Dfunctional_tests=false",
-        "-Dsandbox_tests=false",
-        "-Ddomain_prefix=org.gnome.Nautilus.Devel",
-        "-Dextract=true",
-        "-Dlandlock=disabled",
-        "-Dman=false",
-        "-Dminer_fs=true",
-        "-Dminer_fs_cache_location=$XDG_CACHE_HOME/nautilus/miner/files",
-        "-Dsystemd_user_services=false",
-        "-Dwriteback=false",
-        "-Dbattery_detection=none"
-      ],
-      "post-install": [
-        "echo 'Removing quotations from DBus service files'",
-        "ls -alh /app/share/dbus-1/services/org.*",
-        "sed -i 's/\"//g' /app/share/dbus-1/services/org.*"
-      ],
-      "sources": [
-        {
-          "type": "git",
-          "url": "https://gitlab.gnome.org/GNOME/localsearch.git",
-          "tag": "3.12.0"
         }
       ]
     },
@@ -256,8 +217,7 @@
           "--socket=wayland",
           "--talk-name=org.gtk.vfs.*",
           "--talk-name=org.gtk.MountOperationHandler",
-          "--filesystem=xdg-run/gvfsd",
-          "--add-policy=LocalSearch3.dbus:org.freedesktop.Tracker3.Miner.Files=tracker:FileSystem"
+          "--filesystem=xdg-run/gvfsd"
         ]
       },
       "config-opts": [

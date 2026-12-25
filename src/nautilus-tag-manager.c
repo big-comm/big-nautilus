@@ -22,7 +22,6 @@
 #include "nautilus-file.h"
 #include "nautilus-file-undo-operations.h"
 #include "nautilus-file-undo-manager.h"
-#include "nautilus-localsearch-utilities.h"
 
 #include <glib/gi18n.h>
 #include <tinysparql.h>
@@ -86,7 +85,7 @@ enum
 static guint signals[LAST_SIGNAL];
 
 static void
-inform_no_localsearch_connection_once (void)
+inform_no_database_once (void)
 {
     static gboolean done = FALSE;
 
@@ -94,7 +93,7 @@ inform_no_localsearch_connection_once (void)
     {
         done = TRUE;
 
-        g_message ("No Localsearch connection");
+        g_message ("No database of starred files");
     }
 }
 
@@ -108,7 +107,7 @@ start_query_or_update (TrackerSparqlConnection *db,
 {
     if (!db)
     {
-        inform_no_localsearch_connection_once ();
+        inform_no_database_once ();
         return;
     }
 
@@ -322,7 +321,7 @@ nautilus_tag_manager_query_starred_files (NautilusTagManager *self,
 {
     if (!self->database_ok)
     {
-        inform_no_localsearch_connection_once ();
+        inform_no_database_once ();
         return;
     }
 
@@ -808,7 +807,7 @@ nautilus_tag_manager_update_moved_uris (NautilusTagManager *self,
 
     if (!self->database_ok)
     {
-        inform_no_localsearch_connection_once ();
+        inform_no_database_once ();
         return;
     }
 
