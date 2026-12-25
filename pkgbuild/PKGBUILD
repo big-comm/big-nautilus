@@ -30,6 +30,7 @@ depends=(
   dconf
   gcc-libs
   gdk-pixbuf2
+  gexiv2
   'glib2>=2.89.0'
   glibc
   glycin
@@ -46,7 +47,6 @@ depends=(
   json-glib
   libadwaita
   libcloudproviders
-  libgexiv2
   libnautilus-extension
   libportal
   libportal-gtk4
