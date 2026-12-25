@@ -110,6 +110,11 @@ The location you are searching in, and any type or modification-date filter,
 are pushed into the index rather than applied afterwards. When the search is
 set to look inside files, the daemon does that too, from the same index.
 
+BigSearch is the only index: GNOME's LocalSearch is neither needed nor asked. Where
+it is installed, the package keeps it from starting unless GNOME Music or GNOME
+Photos, which need it, are installed too. Xfce starts it without systemd, and is
+left alone.
+
 A search is as slow as its slowest engine, so when the daemon answers it has
 the search to itself. Measured on one home folder, for a single letter typed,
 the directory walk matched 66,926 entries; the daemon answers in 3 to 80 ms.
@@ -254,11 +259,11 @@ Everything GNOME Files binds, plus:
 | Shortcut | Action |
 |---|---|
 | <kbd>F4</kbd> | Show or hide the terminal |
+| <kbd>F11</kbd> | Show or hide the details panel |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>8</kbd> | Apply a colour tag to the selection |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>0</kbd> | Remove the colour tag |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo, including tagging |
 
-| <kbd>F11</kbd> | Show or hide the details panel |
 ---
 
 ## Relationship to GNOME Files

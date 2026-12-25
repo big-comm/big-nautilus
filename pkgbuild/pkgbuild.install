@@ -20,6 +20,10 @@ printMsg() {
 # logged in again since is still searching without the index.
 _daemon_enabled_since=50.4-2
 
+# Upgrades crossing this version stop the LocalSearch that is running. The
+# drop-in the package installs keeps it from starting again.
+_localsearch_idle_since=51.1-8
+
 # big-search ships a systemd *user* unit with WantedBy=default.target, which
 # says where the link belongs but does not create it, and the package has no
 # install script of its own. Nothing else creates it either: no pacman hook
@@ -36,7 +40,9 @@ enable_search_daemon() {
         return
     fi
 
-    if start_search_daemon_for_sessions; then
+    # Whoever is logged in would otherwise search without the index until the
+    # next login. systemd refuses to start the unit for a user who masked it.
+    if systemctl_for_sessions start big-search.service; then
         printMsg "Index-backed search enabled and started"
     else
         printMsg "Index-backed search enabled; it starts at the next login"
@@ -48,15 +54,11 @@ enable_search_daemon() {
     printMsg "To opt out:       systemctl --user mask --now big-search"
 }
 
-# Whoever is logged in while the package is installed would otherwise search
-# without the index until they log in again -- which is how the first people
-# to upgrade met this package. This script runs as root, outside any session,
-# so each user's manager is reached through its own socket.
-#
-# Succeeds when the daemon runs for at least one user. A user who masked the
-# unit is left alone: systemd refuses to start it.
-start_search_daemon_for_sessions() {
-    local runtime_dir uid user started=1
+# Runs "systemctl --user" with the given arguments for whoever is logged in,
+# reaching each user's service manager through its own socket: this script runs
+# as root, outside any session. Succeeds when it does for at least one user.
+systemctl_for_sessions() {
+    local runtime_dir uid user status=1
 
     for runtime_dir in /run/user/*; do
         uid=${runtime_dir##*/}
@@ -70,16 +72,29 @@ start_search_daemon_for_sessions() {
 
         # The unit may have arrived in this same transaction.
         timeout 15 systemctl --user -M "${user}@" daemon-reload &>/dev/null
-        if timeout 15 systemctl --user -M "${user}@" start big-search.service &>/dev/null; then
-            started=0
+        if timeout 15 systemctl --user -M "${user}@" "$@" &>/dev/null; then
+            status=0
         fi
     done
 
-    return $started
+    return $status
+}
+
+# The programs that need LocalSearch are those the drop-in names.
+stop_localsearch() {
+    [[ -e /usr/lib/systemd/user/localsearch-3.service ]] || return 0
+    [[ ! -e /usr/bin/gnome-music && ! -e /usr/bin/gnome-photos ]] || return 0
+
+    systemctl_for_sessions stop localsearch-3.service
+
+    printMsg "BigSearch does the indexing, so systemd no longer starts LocalSearch"
+    printMsg "To free its disk space:  rm -r ~/.cache/tracker3"
+    printMsg "It can be removed, if nothing else needs it:  sudo pacman -R localsearch"
 }
 
 post_install() {
     enable_search_daemon
+    stop_localsearch
 }
 
 post_upgrade() {
@@ -89,6 +104,10 @@ post_upgrade() {
     # administrator who turned the daemon off on purpose.
     if (( $(vercmp "$2" "$_daemon_enabled_since") < 0 )); then
         enable_search_daemon
+    fi
+
+    if (( $(vercmp "$2" "$_localsearch_idle_since") < 0 )); then
+        stop_localsearch
     fi
 }
 
