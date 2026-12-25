@@ -37,7 +37,6 @@ GSettings *gnome_lockdown_preferences;
 GSettings *gnome_interface_preferences;
 GSettings *gnome_privacy_preferences;
 GSettings *gnome_user_share_preferences = NULL;
-GSettings *localsearch_preferences;
 
 #define FILE_SHARING_SCHEMA_ID "org.gnome.desktop.file-sharing"
 #define FILE_SHARING_SERVICE_PATH "/org/gnome/settings-daemon/plugins/sharing/gnome-user-share-webdav/"
@@ -109,7 +108,6 @@ nautilus_global_preferences_init (void)
     gnome_lockdown_preferences = g_settings_new ("org.gnome.desktop.lockdown");
     gnome_interface_preferences = g_settings_new ("org.gnome.desktop.interface");
     gnome_privacy_preferences = g_settings_new ("org.gnome.desktop.privacy");
-    localsearch_preferences = g_settings_new ("org.freedesktop.Tracker3.Miner.Files");
 
     if (check_schema_available (FILE_SHARING_SCHEMA_ID) &&
         check_schema_available (FILE_SHARING_SERVICE_SCHEMA_ID))

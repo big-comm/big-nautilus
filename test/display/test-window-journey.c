@@ -9,6 +9,7 @@
  */
 
 #include <nautilus-application.h>
+#include <nautilus-details-panel.h>
 #include <nautilus-file.h>
 #include <nautilus-file-changes-queue.h>
 #include <nautilus-file-operations.h>
@@ -350,23 +351,6 @@ test_tag_dropped_with_trashed_file (NautilusWindow *window)
 }
 
 static gboolean
-localsearch_activatable (void)
-{
-    g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
-    g_autoptr (GVariant) reply = NULL;
-    g_autofree const char **names = NULL;
-
-    reply = g_dbus_connection_call_sync (bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
-                                         "org.freedesktop.DBus", "ListActivatableNames",
-                                         NULL, G_VARIANT_TYPE ("(as)"), G_DBUS_CALL_FLAGS_NONE,
-                                         -1, NULL, NULL);
-    g_assert_nonnull (reply);
-    g_variant_get (reply, "(^a&s)", &names);
-
-    return g_strv_contains (names, "org.freedesktop.Tracker3.Miner.Files");
-}
-
-static gboolean
 search_finished (gpointer window)
 {
     return !nautilus_window_slot_get_allow_stop (active_slot (window)) && is_loaded (window);
@@ -379,24 +363,80 @@ test_search_finds_episodes (NautilusWindow *window)
     g_autoptr (GFile) location = g_file_new_for_path (folder);
     g_auto (GStrv) names = NULL;
 
-    /* Without it the search falls back to walking the folder, after saying so. */
-    if (!localsearch_activatable ())
-    {
-        g_test_expect_message ("nautilus-search", G_LOG_LEVEL_WARNING,
-                               "Could not establish a connection to Localsearch*");
-    }
-
     nautilus_query_set_text (query, "E21");
     nautilus_query_set_location (query, location);
     nautilus_window_slot_search (active_slot (window), query);
     spin (300);
     wait_for (search_finished, window, 30, "the search to finish");
-    g_test_assert_expected_messages ();
 
     names = shown_names (window);
     /* Episode 4 went to the trash earlier on. */
     g_assert_cmpuint (g_strv_length (names), ==, 1);
     g_assert_cmpstr (names[0], ==, episodes[5]);
+}
+
+static GtkWidget *
+find_by_type (GtkWidget *widget,
+              GType      type)
+{
+    GtkWidget *found = g_type_is_a (G_OBJECT_TYPE (widget), type) ? widget : NULL;
+
+    for (GtkWidget *child = gtk_widget_get_first_child (widget);
+         found == NULL && child != NULL;
+         child = gtk_widget_get_next_sibling (child))
+    {
+        found = find_by_type (child, type);
+    }
+
+    return found;
+}
+
+typedef struct
+{
+    GtkLabel *title;
+    const char *text;
+} TitleIs;
+
+static gboolean
+title_is (gpointer data)
+{
+    TitleIs *expected = data;
+
+    return g_strcmp0 (gtk_label_get_text (expected->title), expected->text) == 0;
+}
+
+static void
+test_details_follow_selection (NautilusWindow *window)
+{
+    g_autofree char *path = g_build_filename (folder, episodes[0], NULL);
+    g_autoptr (GFile) location = g_file_new_for_path (path);
+    g_autoptr (NautilusFile) file = nautilus_file_get (location);
+    g_autofree char *folder_name = g_path_get_basename (folder);
+    GtkWidget *panel = find_by_type (GTK_WIDGET (window), NAUTILUS_TYPE_DETAILS_PANEL);
+    TitleIs title = { .text = folder_name };
+
+    g_assert_nonnull (panel);
+    g_assert_false (gtk_widget_get_mapped (panel));
+    title.title = GTK_LABEL (gtk_widget_get_template_child (panel, NAUTILUS_TYPE_DETAILS_PANEL,
+                                                            "name_label"));
+
+    /* Wide enough for the panel to stand beside the files. */
+    gtk_window_set_default_size (GTK_WINDOW (window), 1200, 700);
+    spin (300);
+    nautilus_files_view_set_selection (active_view (window), NULL, NAUTILUS_SELECTION_SOURCE_NONE);
+    activate (window, "win.show-details", NULL);
+    wait_for (title_is, &title, 10, "the details of the folder");
+    g_assert_true (g_settings_get_boolean (nautilus_window_state, NAUTILUS_WINDOW_STATE_SHOW_DETAILS));
+
+    title.text = episodes[0];
+    nautilus_files_view_set_selection (active_view (window), &(GList) { .data = file },
+                                       NAUTILUS_SELECTION_SOURCE_NONE);
+    wait_for (title_is, &title, 10, "the details of the selected file");
+
+    activate (window, "win.show-details", NULL);
+    spin (600);
+    g_assert_false (gtk_widget_get_mapped (panel));
+    g_assert_false (g_settings_get_boolean (nautilus_window_state, NAUTILUS_WINDOW_STATE_SHOW_DETAILS));
 }
 
 static void
@@ -408,6 +448,7 @@ test_window_journey (void)
     gtk_window_present (GTK_WINDOW (window));
 
     test_sort_and_views (window);
+    test_details_follow_selection (window);
     test_terminal_follows_both_ways (window);
     test_tag_dropped_with_trashed_file (window);
     test_search_finds_episodes (window);

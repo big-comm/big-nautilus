@@ -35,8 +35,8 @@
 #include "nautilus-query.h"
 #include "nautilus-scheme.h"
 #include "nautilus-search-directory.h"
+#include "nautilus-search-engine-bigsearch.h"
 #include "nautilus-search-popover.h"
-#include "nautilus-localsearch-utilities.h"
 #include "nautilus-ui-utilities.h"
 
 struct _NautilusQueryEditor
@@ -50,7 +50,6 @@ struct _NautilusQueryEditor
     GtkWidget *dropdown_button;
     GtkWidget *search_info_button;
     GtkWidget *status_page;
-    GtkWidget *search_settings_button;
 
     GCancellable *cancellable;
 
@@ -113,6 +112,8 @@ typedef struct
     gboolean is_remote;
     gboolean is_external_ready;
     gboolean is_external;
+    gboolean is_indexed_ready;
+    gboolean is_indexed;
     NautilusQueryEditor *self;
 } SearchInfoData;
 
@@ -124,7 +125,8 @@ real_update_search_information (SearchInfoData *search_info_data)
     g_autoptr (SearchInfoData) search_info = search_info_data;
 
     if (!search_info_data->is_external_ready ||
-        !search_info_data->is_remote_ready)
+        !search_info_data->is_remote_ready ||
+        !search_info_data->is_indexed_ready)
     {
         return;
     }
@@ -161,37 +163,32 @@ real_update_search_information (SearchInfoData *search_info_data)
                                    _("External Drive"));
         gtk_widget_set_visible (editor->search_info_button, TRUE);
     }
-    else if (!nautilus_localsearch_directory_is_tracked (editor->location))
+    else if (!search_info->is_indexed)
     {
         adw_status_page_set_title (ADW_STATUS_PAGE (editor->status_page),
                                    _("Folder Not in Search Locations"));
         gtk_widget_set_visible (editor->search_info_button, TRUE);
-        gtk_widget_set_visible (editor->search_settings_button, TRUE);
     }
-    else if (nautilus_localsearch_directory_is_single (editor->location))
+}
+
+static void
+index_covers_cb (GObject      *source_object,
+                 GAsyncResult *res,
+                 gpointer      user_data)
+{
+    g_autoptr (SearchInfoData) search_info_data = user_data;
+    g_autoptr (GError) error = NULL;
+    gboolean is_indexed = nautilus_search_engine_bigsearch_covers_finish (res, &error);
+
+    if (error != NULL)
     {
-        adw_status_page_set_title (ADW_STATUS_PAGE (editor->status_page),
-                                   _("Limited Search in this Folder"));
-        gtk_widget_set_visible (editor->search_info_button, TRUE);
-        gtk_widget_set_visible (editor->search_settings_button, TRUE);
-
-
-        /* Subfolders are disabled */
-        if (!nautilus_query_recursive (editor->query))
-        {
-            adw_status_page_set_description (ADW_STATUS_PAGE (editor->status_page),
-                                             _("Some subfolders will not be included "
-                                               "in search results")
-                                             );
-        }
-        else
-        {
-            adw_status_page_set_description (ADW_STATUS_PAGE (editor->status_page),
-                                             _("Search will be slower and will not include "
-                                               "file contents for some folders")
-                                             );
-        }
+        /* Cancelled: the location changed or the editor is gone. */
+        return;
     }
+
+    search_info_data->is_indexed = is_indexed;
+    search_info_data->is_indexed_ready = TRUE;
+    real_update_search_information (g_steal_pointer (&search_info_data));
 }
 
 static void
@@ -206,7 +203,7 @@ query_filesystem_info_cb (GObject      *source_object,
 
     if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
     {
-        /* The operation was cancelled and the editor was already freed, bailout. */
+        /* Cancelled: the location changed or the editor is gone. */
         return;
     }
 
@@ -234,7 +231,7 @@ find_enclosing_mount_cb (GObject      *source_object,
 
     if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
     {
-        /* The operation was cancelled and the editor was already freed, bailout. */
+        /* Cancelled: the location changed or the editor is gone. */
         return;
     }
 
@@ -252,10 +249,14 @@ find_enclosing_mount_cb (GObject      *source_object,
 static void
 update_search_information (NautilusQueryEditor *editor)
 {
-    gtk_widget_set_visible (editor->search_settings_button, FALSE);
     gtk_widget_set_visible (editor->search_info_button, FALSE);
 
-    if (editor->location == NULL)
+    /* What is still being asked is about another location. */
+    g_cancellable_cancel (editor->cancellable);
+    g_clear_object (&editor->cancellable);
+    editor->cancellable = g_cancellable_new ();
+
+    if (editor->location == NULL || !gtk_widget_get_mapped (GTK_WIDGET (editor)))
     {
         return;
     }
@@ -277,6 +278,10 @@ update_search_information (NautilusQueryEditor *editor)
                                         editor->cancellable,
                                         query_filesystem_info_cb,
                                         g_rc_box_acquire (search_info));
+    nautilus_search_engine_bigsearch_covers_async (editor->location,
+                                                   editor->cancellable,
+                                                   index_covers_cb,
+                                                   g_rc_box_acquire (search_info));
     g_file_find_enclosing_mount_async (editor->location,
                                        G_PRIORITY_DEFAULT,
                                        editor->cancellable,
@@ -303,6 +308,14 @@ recursive_search_preferences_changed (GSettings           *settings,
     }
 }
 
+
+static void
+nautilus_query_editor_map (GtkWidget *widget)
+{
+    GTK_WIDGET_CLASS (nautilus_query_editor_parent_class)->map (widget);
+
+    update_search_information (NAUTILUS_QUERY_EDITOR (widget));
+}
 
 static void
 nautilus_query_editor_dispose (GObject *object)
@@ -433,6 +446,7 @@ nautilus_query_editor_class_init (NautilusQueryEditorClass *class)
 
     widget_class = GTK_WIDGET_CLASS (class);
     widget_class->grab_focus = nautilus_query_editor_grab_focus;
+    widget_class->map = nautilus_query_editor_map;
 
     signals[CHANGED] =
         g_signal_new ("changed",
@@ -696,15 +710,8 @@ nautilus_query_editor_init (NautilusQueryEditor *editor)
 
     GtkWidget *search_info_popover = gtk_popover_new ();
     editor->status_page = adw_status_page_new ();
-    /* translators: This opens the search panel in the Settings app. */
-    editor->search_settings_button = gtk_button_new_with_mnemonic (_("_Search Settings"));
-    gtk_actionable_set_action_name (GTK_ACTIONABLE (editor->search_settings_button), "app.search-settings");
-    adw_status_page_set_child (ADW_STATUS_PAGE (editor->status_page), editor->search_settings_button);
-    g_signal_connect_swapped (editor->search_settings_button, "clicked", G_CALLBACK (gtk_popover_popdown), search_info_popover);
     gtk_widget_set_size_request (editor->status_page, 300, -1);
     gtk_widget_add_css_class (editor->status_page, "compact");
-    gtk_widget_add_css_class (editor->search_settings_button, "pill");
-    gtk_widget_set_halign (editor->search_settings_button, GTK_ALIGN_CENTER);
     gtk_popover_set_child (GTK_POPOVER (search_info_popover), editor->status_page);
 
     /* setup the filter menu button */

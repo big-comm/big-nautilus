@@ -5,14 +5,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * BigSearch keeps a Tantivy index behind a small JSON protocol on a Unix
- * socket. Measured against the alternatives on the same machine: a scoped
- * query answers in about half a millisecond, where the LocalSearch engine
- * takes tens to hundreds and the directory-walking engine takes seconds on a
- * large tree.
+ * socket. A scoped query answers in about half a millisecond, where the
+ * directory-walking engine takes seconds on a large tree.
  *
  * The daemon is optional. When its socket is absent this provider reports
- * itself unavailable and the other engines carry the search on their own, so
- * nothing here is load-bearing.
+ * itself unavailable and the walk carries the search on its own.
  */
 
 #include <config.h>
@@ -25,6 +22,7 @@
 
 #include "nautilus-search-hit.h"
 #include "nautilus-query.h"
+#include "nautilus-ui-utilities.h"
 
 /* The daemon rejects anything it does not speak, by version, with a readable
  * message. Bump this together with the daemon, never silently. */
@@ -37,11 +35,16 @@
 
 #define BIGSEARCH_TIMEOUT_SECONDS 5
 
-/* Only walked when the mime filter is on. A daemon with the "mime-filter"
- * capability applies it in the index and the first page is all there is to
- * want. One without it ignores the filter, which leaves it to this side, and
- * then the first page alone could hold nothing of the wanted type. */
+/* A daemon with the "mime-filter" capability applies the types in the index
+ * and the first page is all there is to want. One without it ignores them,
+ * which leaves them to this side, and then the first page alone could hold
+ * nothing of the wanted type. */
 #define BIGSEARCH_MAX_PAGES 10
+
+/* For filters the index knows nothing about, every page is read: stopping
+ * early would pass a few of the files off as all of them. Each page costs the
+ * daemon the same whatever its length, so these are long. */
+#define BIGSEARCH_UNFILTERED_LIMIT 10000
 
 /* A sane answer is a few hundred kilobytes. */
 #define BIGSEARCH_MAX_RESPONSE_BYTES (64 * 1024 * 1024)
@@ -100,8 +103,28 @@ run_in_thread (NautilusSearchProvider *provider)
     return TRUE;
 }
 
+/* What the index does not hold is left for this side to check, on every hit. */
+static gboolean
+filters_by_file_time (NautilusQuery *query)
+{
+    g_autoptr (GPtrArray) date_range = nautilus_query_get_date_range (query);
+
+    return date_range != NULL &&
+           nautilus_query_get_search_type (query) != NAUTILUS_SEARCH_TIME_TYPE_LAST_MODIFIED;
+}
+
+/* Whether the depth or the times of the files are left to this side. */
+static gboolean
+filters_here (NautilusQuery *query)
+{
+    g_autoptr (GFile) location = nautilus_query_get_location (query);
+
+    return filters_by_file_time (query) ||
+           (location != NULL && !nautilus_query_recursive (query));
+}
+
 /* Declining hands the search to the directory-walking engine, so decline
- * whenever the index cannot give the answer the query asks for. */
+ * whenever that one gives the better answer. */
 static gboolean
 should_search (NautilusSearchProvider *provider,
                NautilusQuery          *query)
@@ -109,36 +132,32 @@ should_search (NautilusSearchProvider *provider,
     g_autofree char *text = nautilus_query_get_text (query);
     g_autoptr (GFile) location = nautilus_query_get_location (query);
     g_autoptr (GPtrArray) date_range = nautilus_query_get_date_range (query);
+    gboolean has_text = text != NULL && *text != '\0';
 
-    if (text == NULL || *text == '\0')
+    if (!has_text && date_range == NULL && !nautilus_query_has_mime_types (query))
     {
         return FALSE;
     }
 
-    /* The index is scoped by local path: the trash, recent files, tags and
-     * remote mounts are not in it. */
     if (location != NULL)
     {
+        /* The index is scoped by local path: the trash, recent files, tags
+         * and remote mounts are not in it. */
         g_autofree char *path = g_file_get_path (location);
 
         if (path == NULL || !g_file_is_native (location))
         {
             return FALSE;
         }
-    }
 
-    /* "under" always includes the subfolders. A search with no location has
-     * no subfolders to speak of, and takes the whole index. */
-    if (location != NULL && !nautilus_query_recursive (query))
-    {
-        return FALSE;
-    }
-
-    /* Only the modification time is indexed. */
-    if (date_range != NULL &&
-        nautilus_query_get_search_type (query) != NAUTILUS_SEARCH_TIME_TYPE_LAST_MODIFIED)
-    {
-        return FALSE;
+        /* The index knows neither depth nor the access and creation times,
+         * so the walk of one folder is quicker. It does not see what is
+         * inside the files. */
+        if (filters_here (query) &&
+            !(has_text && nautilus_query_get_search_content (query)))
+        {
+            return FALSE;
+        }
     }
 
     return nautilus_search_engine_bigsearch_is_available ();
@@ -158,6 +177,7 @@ build_request (NautilusQuery *query,
     g_autofree char *text = nautilus_query_get_text (query);
     g_autofree char *mime_types = nautilus_query_get_mime_type_str (query);
     g_autoptr (GPtrArray) date_range = nautilus_query_get_date_range (query);
+    gboolean has_text = text != NULL && *text != '\0';
 
     json_builder_begin_object (builder);
 
@@ -168,13 +188,12 @@ build_request (NautilusQuery *query,
     json_builder_add_string_value (builder, "query");
 
     json_builder_set_member_name (builder, "q");
-    json_builder_add_string_value (builder, text);
+    json_builder_add_string_value (builder, has_text ? text : "");
 
-    /* When the search is to look inside the files as well, the daemon does
-     * that too, from the same index: this provider then stands in for the
-     * LocalSearch one, which the engine leaves out. */
+    /* Without words to look for, "list" gives whatever the filter keeps. */
     json_builder_set_member_name (builder, "mode");
     json_builder_add_string_value (builder,
+                                   !has_text ? "list" :
                                    nautilus_query_get_search_content (query) ? "both" : "name");
 
     json_builder_set_member_name (builder, "filter");
@@ -199,15 +218,16 @@ build_request (NautilusQuery *query,
         json_builder_end_array (builder);
     }
 
-    if (date_range != NULL && date_range->len == 2)
+    if (date_range != NULL && !filters_by_file_time (query))
     {
         GDateTime *first = g_ptr_array_index (date_range, 0);
-        GDateTime *last = g_ptr_array_index (date_range, 1);
+        /* The last day counts whole, see nautilus_date_time_is_between_dates(). */
+        g_autoptr (GDateTime) last = g_date_time_add_days (g_ptr_array_index (date_range, 1), 1);
 
         json_builder_set_member_name (builder, "mtime");
         json_builder_begin_array (builder);
         json_builder_add_int_value (builder, g_date_time_to_unix (first));
-        json_builder_add_int_value (builder, g_date_time_to_unix (last));
+        json_builder_add_int_value (builder, g_date_time_to_unix (last) - 1);
         json_builder_end_array (builder);
     }
 
@@ -218,7 +238,9 @@ build_request (NautilusQuery *query,
     json_builder_set_member_name (builder, "offset");
     json_builder_add_int_value (builder, offset);
     json_builder_set_member_name (builder, "limit");
-    json_builder_add_int_value (builder, BIGSEARCH_RESULT_LIMIT);
+    json_builder_add_int_value (builder, filters_here (query)
+                                         ? BIGSEARCH_UNFILTERED_LIMIT
+                                         : BIGSEARCH_RESULT_LIMIT);
     json_builder_end_object (builder);
 
     json_builder_end_object (builder);
@@ -340,6 +362,35 @@ path_is_hidden (const char *path,
     return length > 0 && path[length - 1] == '~';
 }
 
+static gboolean
+file_time_matches (GFile         *file,
+                   NautilusQuery *query,
+                   GCancellable  *cancellable)
+{
+    gboolean by_access = nautilus_query_get_search_type (query) == NAUTILUS_SEARCH_TIME_TYPE_LAST_ACCESS;
+    g_autoptr (GPtrArray) date_range = nautilus_query_get_date_range (query);
+    g_autoptr (GDateTime) date = NULL;
+    g_autoptr (GFileInfo) info = g_file_query_info (file,
+                                                    by_access
+                                                    ? G_FILE_ATTRIBUTE_TIME_ACCESS
+                                                    : G_FILE_ATTRIBUTE_TIME_CREATED,
+                                                    G_FILE_QUERY_INFO_NOFOLLOW_SYMLINKS,
+                                                    cancellable, NULL);
+
+    if (info == NULL)
+    {
+        return FALSE;
+    }
+
+    date = by_access
+           ? g_file_info_get_access_date_time (info)
+           : g_file_info_get_creation_date_time (info);
+
+    return nautilus_date_time_is_between_dates (date,
+                                                g_ptr_array_index (date_range, 0),
+                                                g_ptr_array_index (date_range, 1));
+}
+
 /* Returns: where the next page starts, 0 when this was the last one, or -1
  * with @error set. */
 static gint64
@@ -357,6 +408,10 @@ add_hits_from_response (NautilusSearchEngineBigsearch  *self,
     NautilusQuery *query = nautilus_search_provider_get_query (self);
     gboolean show_hidden = nautilus_query_get_show_hidden_files (query);
     gboolean filter_mime = nautilus_query_has_mime_types (query);
+    gboolean filter_file_time = filters_by_file_time (query);
+    g_autoptr (GFile) only_parent = (under != NULL && !nautilus_query_recursive (query))
+                                    ? g_file_new_for_path (under)
+                                    : NULL;
 
     if (!json_parser_load_from_data (parser, response, -1, error))
     {
@@ -450,6 +505,13 @@ add_hits_from_response (NautilusSearchEngineBigsearch  *self,
         }
 
         file = g_file_new_for_path (path);
+        if ((only_parent != NULL && !g_file_has_parent (file, only_parent)) ||
+            (filter_file_time &&
+             !file_time_matches (file, query, nautilus_search_provider_get_cancellable (self))))
+        {
+            continue;
+        }
+
         uri = g_file_get_uri (file);
         hit = nautilus_search_hit_new (uri);
 
@@ -563,6 +625,41 @@ index_covers (const char   *under,
     return FALSE;
 }
 
+static void
+covers_thread_func (GTask        *task,
+                    gpointer      source_object,
+                    gpointer      path,
+                    GCancellable *cancellable)
+{
+    g_task_return_boolean (task, index_covers (path, cancellable));
+}
+
+void
+nautilus_search_engine_bigsearch_covers_async (GFile               *location,
+                                               GCancellable        *cancellable,
+                                               GAsyncReadyCallback  callback,
+                                               gpointer             user_data)
+{
+    g_autoptr (GTask) task = g_task_new (NULL, cancellable, callback, user_data);
+    char *path = g_file_is_native (location) ? g_file_get_path (location) : NULL;
+
+    if (path == NULL)
+    {
+        g_task_return_boolean (task, FALSE);
+        return;
+    }
+
+    g_task_set_task_data (task, path, g_free);
+    g_task_run_in_thread (task, covers_thread_func);
+}
+
+gboolean
+nautilus_search_engine_bigsearch_covers_finish (GAsyncResult  *result,
+                                                GError       **error)
+{
+    return g_task_propagate_boolean (G_TASK (result), error);
+}
+
 static gpointer
 search_thread_func (NautilusSearchEngineBigsearch *self)
 {
@@ -571,9 +668,10 @@ search_thread_func (NautilusSearchEngineBigsearch *self)
     g_autoptr (GFile) location = nautilus_query_get_location (query);
     g_autofree char *under = (location != NULL) ? g_file_get_path (location) : NULL;
     g_autoptr (GError) error = NULL;
-    /* Without the mime filter the first page is the whole answer the views
-     * can use. */
-    guint max_pages = nautilus_query_has_mime_types (query) ? BIGSEARCH_MAX_PAGES : 1;
+    /* With nothing left to filter here, the first page is the whole answer the
+     * views can use. */
+    guint max_pages = filters_here (query) ? G_MAXUINT :
+                      nautilus_query_has_mime_types (query) ? BIGSEARCH_MAX_PAGES : 1;
     gint64 offset = 0;
 
     for (guint page = 0; page < max_pages; page++)

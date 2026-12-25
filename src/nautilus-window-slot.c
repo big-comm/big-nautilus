@@ -976,12 +976,6 @@ nautilus_window_slot_constructed (GObject *object)
     adw_status_page_set_description (self->global_search_page, _("Find files and folders in all search locations"));
     gtk_stack_add_child (GTK_STACK (self->stack), GTK_WIDGET (self->global_search_page));
 
-    GtkWidget *button = gtk_button_new_with_label (_("Search Settings"));
-    gtk_actionable_set_action_name (GTK_ACTIONABLE (button), "app.search-settings");
-    gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
-    gtk_widget_add_css_class (button, "pill");
-    adw_status_page_set_child (self->global_search_page, button);
-
     g_object_bind_property (self, "location",
                             self->query_editor, "location",
                             G_BINDING_DEFAULT);

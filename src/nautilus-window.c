@@ -47,6 +47,7 @@
 #include "nautilus-bookmark.h"
 #include "nautilus-bookmark-list.h"
 #include "nautilus-clipboard.h"
+#include "nautilus-details-panel.h"
 #include "nautilus-dnd.h"
 #include "nautilus-enums.h"
 #include "nautilus-file.h"
@@ -100,6 +101,7 @@ struct _NautilusWindow
     NautilusWindowSlot *active_slot; /* weak reference */
 
     GtkWidget *split_view;
+    AdwOverlaySplitView *details_split_view;
 
     /* Side Pane */
     NautilusSidebar *places_sidebar;
@@ -723,6 +725,27 @@ action_toggle_sidebar (GSimpleAction *action,
     adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view), !revealed);
 }
 
+/* A window too narrow for the panel hides it, and shows it over the files only
+ * for as long as it is asked to. The setting is what wide windows do. */
+static void
+on_details_collapsed (AdwOverlaySplitView *details_split_view)
+{
+    gboolean show = !adw_overlay_split_view_get_collapsed (details_split_view) &&
+                    g_settings_get_boolean (nautilus_window_state, NAUTILUS_WINDOW_STATE_SHOW_DETAILS);
+
+    adw_overlay_split_view_set_show_sidebar (details_split_view, show);
+}
+
+static void
+on_details_shown (AdwOverlaySplitView *details_split_view)
+{
+    if (!adw_overlay_split_view_get_collapsed (details_split_view))
+    {
+        g_settings_set_boolean (nautilus_window_state, NAUTILUS_WINDOW_STATE_SHOW_DETAILS,
+                                adw_overlay_split_view_get_show_sidebar (details_split_view));
+    }
+}
+
 static void
 nautilus_window_set_up_sidebar (NautilusWindow *window)
 {
@@ -1235,6 +1258,7 @@ static const struct
     { "win.undo", "<control>z" },
     { "win.current-location-menu", "F10" },
     { "win.toggle-sidebar", "F9" },
+    { "win.show-details", "F11" },
     { "app.clone-window", "<Primary>n" },
     { "app.quit", "<Primary>q" },
 };
@@ -1286,6 +1310,11 @@ nautilus_window_initialize_actions (NautilusWindow *window)
                                      win_entries, G_N_ELEMENTS (win_entries),
                                      window);
 
+    g_autoptr (GPropertyAction) show_details =
+        g_property_action_new ("show-details", window->details_split_view, "show-sidebar");
+
+    g_action_map_add_action (G_ACTION_MAP (window), G_ACTION (show_details));
+
 #define ACCELS(...) ((const char *[]) { __VA_ARGS__, NULL })
 
     app = g_application_get_default ();
@@ -1301,6 +1330,7 @@ nautilus_window_initialize_actions (NautilusWindow *window)
     nautilus_application_set_accelerator (app, "win.current-location-menu", "F10");
     nautilus_application_set_accelerator (app, "win.restore-tab", "<shift><control>t");
     nautilus_application_set_accelerator (app, "win.toggle-sidebar", "F9");
+    nautilus_application_set_accelerator (app, "win.show-details", "F11");
 
     /* Alt+N for the first 9 tabs */
     for (i = 0; i < 9; ++i)
@@ -1399,6 +1429,11 @@ nautilus_window_constructed (GObject *self)
 
     nautilus_window_set_up_sidebar (window);
 
+    on_details_collapsed (window->details_split_view);
+    g_signal_connect (window->details_split_view, "notify::collapsed",
+                      G_CALLBACK (on_details_collapsed), NULL);
+    g_signal_connect (window->details_split_view, "notify::show-sidebar",
+                      G_CALLBACK (on_details_shown), NULL);
 
     g_signal_connect_object (nautilus_file_undo_manager_get (), "undo-changed",
                              G_CALLBACK (nautilus_window_on_undo_changed), self,
@@ -1769,6 +1804,7 @@ nautilus_window_init (NautilusWindow *window)
     GtkEventController *controller;
     GtkPadController *pad_controller;
 
+    g_type_ensure (NAUTILUS_TYPE_DETAILS_PANEL);
     g_type_ensure (NAUTILUS_TYPE_NETWORK_ADDRESS_BAR);
     g_type_ensure (NAUTILUS_TYPE_TOOLBAR);
     g_type_ensure (NAUTILUS_TYPE_PLACES_SIDEBAR);
@@ -1900,6 +1936,7 @@ nautilus_window_class_init (NautilusWindowClass *class)
     gtk_widget_class_bind_template_child (wclass, NautilusWindow, undo_redo_section);
     gtk_widget_class_bind_template_child (wclass, NautilusWindow, toolbar);
     gtk_widget_class_bind_template_child (wclass, NautilusWindow, split_view);
+    gtk_widget_class_bind_template_child (wclass, NautilusWindow, details_split_view);
     gtk_widget_class_bind_template_child (wclass, NautilusWindow, places_sidebar);
     gtk_widget_class_bind_template_child (wclass, NautilusWindow, toast_overlay);
     gtk_widget_class_bind_template_child (wclass, NautilusWindow, tab_overview);

@@ -266,6 +266,11 @@
       <summary>Whether the navigation window should be maximized</summary>
       <description>Whether the navigation window should be maximized by default.</description>
     </key>
+    <key type="b" name="show-details">
+      <default>false</default>
+      <summary>Whether to show the details panel</summary>
+      <description>Whether windows wide enough for it show a panel with the details of the selected file.</description>
+    </key>
     <key type="(ii)" name="initial-size-file-chooser">
       <default>(890,550)</default>
       <summary>Initial size of the file chooser window</summary>

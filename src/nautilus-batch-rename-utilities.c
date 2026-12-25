@@ -21,13 +21,17 @@
 #include "nautilus-directory.h"
 #include "nautilus-file.h"
 #include "nautilus-filename-utilities.h"
-#include "nautilus-localsearch-utilities.h"
 
+#include <gexiv2/gexiv2.h>
 #include <glib.h>
+#include <gst/pbutils/pbutils.h>
+#include <gst/tag/tag.h>
 #include <gtk/gtk.h>
 #include <string.h>
 #include <stdarg.h>
-#include <tinysparql.h>
+
+/* For one audio or video file. */
+#define METADATA_TIMEOUT (5 * GST_SECOND)
 
 typedef struct
 {
@@ -35,35 +39,24 @@ typedef struct
     gint position;
 } CreateDateElem;
 
+/* What the thread fills in for one file, and what it needs to do so. */
+typedef struct
+{
+    char *uri;
+    char *path;
+    char *mime_type;
+
+    char *values[METADATA_INVALID];
+    GDateTime *created;
+} FileTags;
+
 typedef struct
 {
     NautilusBatchRenameDialog *dialog;
-    GHashTable *date_order_hash_table;
-
-    GHashTable *selection_metadata;
-
-    gboolean has_metadata[G_N_ELEMENTS (metadata_tags_constants)];
-
-    GCancellable *cancellable;
+    /* In the order of the selection. */
+    GPtrArray *tags;
+    gboolean has_metadata[METADATA_INVALID];
 } QueryData;
-
-enum
-{
-    FILE_NAME_INDEX,
-    CREATION_DATE_INDEX,
-    CAMERA_MODEL_INDEX,
-    SEASON_INDEX,
-    EPISODE_NUMBER_INDEX,
-    TRACK_NUMBER_INDEX,
-    ARTIST_NAME_INDEX,
-    TITLE_INDEX,
-    ALBUM_NAME_INDEX,
-    URL_INDEX,
-} QueryMetadata;
-
-static void on_cursor_callback (GObject      *object,
-                                GAsyncResult *result,
-                                gpointer      user_data);
 
 void
 string_free (gpointer mem)
@@ -568,246 +561,252 @@ nautilus_batch_rename_dialog_sort (GList      *selection,
 }
 
 static void
-cursor_next (QueryData           *query_data,
-             TrackerSparqlCursor *cursor)
+file_tags_free (FileTags *tags)
 {
-    tracker_sparql_cursor_next_async (cursor,
-                                      query_data->cancellable,
-                                      on_cursor_callback,
-                                      query_data);
+    g_free (tags->uri);
+    g_free (tags->path);
+    g_free (tags->mime_type);
+    for (guint i = 0; i < G_N_ELEMENTS (tags->values); i++)
+    {
+        g_free (tags->values[i]);
+    }
+    g_clear_pointer (&tags->created, g_date_time_unref);
+    g_free (tags);
 }
 
 static void
-on_cursor_callback (GObject      *object,
+query_data_free (QueryData *query_data)
+{
+    g_ptr_array_unref (query_data->tags);
+    g_free (query_data);
+}
+
+static char *
+get_image_tag (GExiv2Metadata *metadata,
+               const char     *tag)
+{
+    g_autofree char *value = gexiv2_metadata_get_tag_string (metadata, tag, NULL);
+
+    return (value != NULL && *g_strstrip (value) != '\0') ? g_steal_pointer (&value) : NULL;
+}
+
+static void
+read_image_tags (FileTags *tags)
+{
+    g_autoptr (GExiv2Metadata) metadata = gexiv2_metadata_new ();
+    g_autofree char *taken = NULL;
+    int year, month, day, hour, minute, second;
+
+    if (!gexiv2_metadata_open_path (metadata, tags->path, NULL))
+    {
+        return;
+    }
+
+    tags->values[EQUIPMENT] = get_image_tag (metadata, "Exif.Image.Model");
+    tags->values[TITLE] = get_image_tag (metadata, "Xmp.dc.title");
+
+    taken = get_image_tag (metadata, "Exif.Photo.DateTimeOriginal");
+    if (taken != NULL &&
+        sscanf (taken, "%4d:%2d:%2d %2d:%2d:%2d",
+                &year, &month, &day, &hour, &minute, &second) == 6)
+    {
+        /* NULL for a camera that never had its clock set. */
+        tags->created = g_date_time_new_local (year, month, day, hour, minute, second);
+    }
+}
+
+static char *
+get_media_number (const GstTagList *list,
+                  const char       *tag)
+{
+    guint value;
+
+    return gst_tag_list_get_uint (list, tag, &value) ? g_strdup_printf ("%u", value) : NULL;
+}
+
+static char *
+get_media_string (const GstTagList *list,
+                  const char       *tag)
+{
+    char *value = NULL;
+
+    gst_tag_list_get_string (list, tag, &value);
+
+    return value;
+}
+
+static void
+read_media_tags (FileTags      *tags,
+                 GstDiscoverer *discoverer)
+{
+    g_autoptr (GstDiscovererInfo) info = gst_discoverer_discover_uri (discoverer, tags->uri, NULL);
+    const GstTagList *list = (info != NULL) ? gst_discoverer_info_get_tags (info) : NULL;
+    g_autoptr (GstDateTime) date_time = NULL;
+    g_autoptr (GDate) date = NULL;
+
+    if (list == NULL)
+    {
+        return;
+    }
+
+    tags->values[SEASON_NUMBER] = get_media_number (list, GST_TAG_SHOW_SEASON_NUMBER);
+    tags->values[EPISODE_NUMBER] = get_media_number (list, GST_TAG_SHOW_EPISODE_NUMBER);
+    tags->values[TRACK_NUMBER] = get_media_number (list, GST_TAG_TRACK_NUMBER);
+    tags->values[ARTIST_NAME] = get_media_string (list, GST_TAG_ARTIST);
+    tags->values[TITLE] = get_media_string (list, GST_TAG_TITLE);
+    tags->values[ALBUM_NAME] = get_media_string (list, GST_TAG_ALBUM);
+
+    if (gst_tag_list_get_date_time (list, GST_TAG_DATE_TIME, &date_time))
+    {
+        if (gst_date_time_has_time (date_time))
+        {
+            g_autoptr (GDateTime) created = gst_date_time_to_g_date_time (date_time);
+
+            tags->created = (created != NULL) ? g_date_time_to_local (created) : NULL;
+        }
+        else if (gst_date_time_has_year (date_time))
+        {
+            /* Music often carries the year alone. */
+            tags->created = g_date_time_new_local (gst_date_time_get_year (date_time),
+                                                   gst_date_time_has_month (date_time)
+                                                   ? gst_date_time_get_month (date_time) : 1,
+                                                   gst_date_time_has_day (date_time)
+                                                   ? gst_date_time_get_day (date_time) : 1,
+                                                   0, 0, 0);
+        }
+    }
+    else if (gst_tag_list_get_date (list, GST_TAG_DATE, &date) && g_date_valid (date))
+    {
+        tags->created = g_date_time_new_local (g_date_get_year (date),
+                                               g_date_get_month (date),
+                                               g_date_get_day (date),
+                                               0, 0, 0);
+    }
+}
+
+/* A tag is offered only when every file has it, so the reading ends with the
+ * first file that leaves none. */
+static void
+read_tags_thread_func (GTask        *task,
+                       gpointer      source_object,
+                       gpointer      task_data,
+                       GCancellable *cancellable)
+{
+    QueryData *query_data = task_data;
+    g_autoptr (GstDiscoverer) discoverer = NULL;
+    gboolean any_left = TRUE;
+
+    for (guint i = 0; any_left && i < query_data->tags->len; i++)
+    {
+        FileTags *tags = query_data->tags->pdata[i];
+
+        if (g_task_return_error_if_cancelled (task))
+        {
+            return;
+        }
+
+        if (tags->path == NULL)
+        {
+            /* Remote: reading it could take minutes. */
+        }
+        else if (g_str_has_prefix (tags->mime_type, "image/"))
+        {
+            read_image_tags (tags);
+        }
+        else if (g_str_has_prefix (tags->mime_type, "audio/") ||
+                 g_str_has_prefix (tags->mime_type, "video/"))
+        {
+            if (discoverer == NULL && gst_init_check (NULL, NULL, NULL))
+            {
+                discoverer = gst_discoverer_new (METADATA_TIMEOUT, NULL);
+            }
+            if (discoverer != NULL)
+            {
+                read_media_tags (tags, discoverer);
+            }
+        }
+
+        if (tags->created != NULL)
+        {
+            tags->values[CREATION_DATE] = g_date_time_format (tags->created, "%F");
+        }
+
+        any_left = FALSE;
+        for (guint type = 0; type < ORIGINAL_FILE_NAME; type++)
+        {
+            query_data->has_metadata[type] &= (tags->values[type] != NULL);
+            any_left |= query_data->has_metadata[type];
+        }
+    }
+
+    g_task_return_boolean (task, TRUE);
+}
+
+static int
+compare_tags_by_created (gconstpointer a,
+                         gconstpointer b)
+{
+    const FileTags *tags_a = a;
+    const FileTags *tags_b = b;
+
+    return g_date_time_compare (tags_a->created, tags_b->created);
+}
+
+static void
+read_tags_callback (GObject      *object,
                     GAsyncResult *result,
                     gpointer      user_data)
 {
-    TrackerSparqlCursor *cursor;
-    gboolean success;
-    QueryData *query_data;
-    MetadataType metadata_type;
-    g_autoptr (GError) error = NULL;
-    FileMetadata *file_metadata;
-    guint i;
-    gconstpointer current_metadata;
-    const gchar *file_uri;
-    const gchar *file_name;
-    g_autoptr (GDateTime) creation_datetime = NULL;
-    const gchar *equipment;
-    const gchar *season_number;
-    const gchar *episode_number;
-    const gchar *track_number;
-    const gchar *artist_name;
-    const gchar *title;
-    const gchar *album_name;
+    QueryData *query_data = g_task_get_task_data (G_TASK (result));
+    GHashTable *date_order_hash_table = NULL;
+    GHashTable *selection_metadata;
 
-    file_metadata = NULL;
-
-    cursor = TRACKER_SPARQL_CURSOR (object);
-    query_data = user_data;
-
-    success = tracker_sparql_cursor_next_finish (cursor, result, &error);
-    if (!success)
+    if (!g_task_propagate_boolean (G_TASK (result), NULL))
     {
-        if (error != NULL)
-        {
-            g_warning ("Error on batch rename tracker query cursor: %s", error->message);
-        }
-
-        g_clear_object (&cursor);
-
-        /* The dialog is going away at the time of cancellation */
-        if (error == NULL ||
-            (error != NULL && error->code != G_IO_ERROR_CANCELLED))
-        {
-            nautilus_batch_rename_dialog_query_finished (query_data->dialog,
-                                                         query_data->date_order_hash_table,
-                                                         query_data->selection_metadata,
-                                                         query_data->has_metadata);
-        }
-
-        g_free (query_data);
-
+        /* Cancelled: the dialog is gone. */
         return;
     }
 
-    /* Search for the metadata object corresponding to the file */
-    file_uri = tracker_sparql_cursor_get_string (cursor, URL_INDEX, NULL);
-    g_autoptr (NautilusFile) file = nautilus_file_get_by_uri (file_uri);
-
-    file_metadata = g_hash_table_lookup (query_data->selection_metadata, file);
-    if (G_UNLIKELY (file_metadata == NULL))
+    selection_metadata = g_hash_table_new_full (NULL, NULL,
+                                                (GDestroyNotify) nautilus_file_unref,
+                                                file_metadata_free);
+    for (guint i = 0; i < query_data->tags->len; i++)
     {
-        g_warning ("Got a file that was not in the list of requested files");
-        cursor_next (query_data, cursor);
+        FileTags *tags = query_data->tags->pdata[i];
+        /* The selection of the dialog keeps it, so this is the same object. */
+        NautilusFile *file = nautilus_file_get_by_uri (tags->uri);
+        FileMetadata *file_metadata = g_new0 (FileMetadata, 1);
 
-        return;
-    }
+        file_metadata->file = file;
+        g_hash_table_insert (selection_metadata, file, file_metadata);
 
-    if (tracker_sparql_cursor_get_value_type (cursor, CREATION_DATE_INDEX) == TRACKER_SPARQL_VALUE_TYPE_DATETIME)
-    {
-        creation_datetime = tracker_sparql_cursor_get_datetime (cursor, CREATION_DATE_INDEX);
-    }
-    equipment = tracker_sparql_cursor_get_string (cursor, CAMERA_MODEL_INDEX, NULL);
-    season_number = tracker_sparql_cursor_get_string (cursor, SEASON_INDEX, NULL);
-    episode_number = tracker_sparql_cursor_get_string (cursor, EPISODE_NUMBER_INDEX, NULL);
-    track_number = tracker_sparql_cursor_get_string (cursor, TRACK_NUMBER_INDEX, NULL);
-    artist_name = tracker_sparql_cursor_get_string (cursor, ARTIST_NAME_INDEX, NULL);
-    title = tracker_sparql_cursor_get_string (cursor, TITLE_INDEX, NULL);
-    album_name = tracker_sparql_cursor_get_string (cursor, ALBUM_NAME_INDEX, NULL);
-    file_name = tracker_sparql_cursor_get_string (cursor, FILE_NAME_INDEX, NULL);
-
-    /* Set metadata when available, and delete for the whole selection when not */
-    for (i = 0; i < G_N_ELEMENTS (metadata_tags_constants); i++)
-    {
-        if (!query_data->has_metadata[i])
+        for (guint type = 0; type < METADATA_INVALID; type++)
         {
-            continue;
-        }
-
-        metadata_type = metadata_tags_constants[i].metadata_type;
-        current_metadata = NULL;
-        switch (metadata_type)
-        {
-            case ORIGINAL_FILE_NAME:
+            if (query_data->has_metadata[type] && tags->values[type] != NULL)
             {
-                current_metadata = file_name;
-            }
-            break;
-
-            case CREATION_DATE:
-            {
-                current_metadata = creation_datetime;
-            }
-            break;
-
-            case EQUIPMENT:
-            {
-                current_metadata = equipment;
-            }
-            break;
-
-            case SEASON_NUMBER:
-            {
-                current_metadata = season_number;
-            }
-            break;
-
-            case EPISODE_NUMBER:
-            {
-                current_metadata = episode_number;
-            }
-            break;
-
-            case ARTIST_NAME:
-            {
-                current_metadata = artist_name;
-            }
-            break;
-
-            case ALBUM_NAME:
-            {
-                current_metadata = album_name;
-            }
-            break;
-
-            case TITLE:
-            {
-                current_metadata = title;
-            }
-            break;
-
-            case TRACK_NUMBER:
-            {
-                current_metadata = track_number;
-            }
-            break;
-
-            default:
-            {
-                g_warn_if_reached ();
-            }
-            break;
-        }
-
-        if (!current_metadata)
-        {
-            query_data->has_metadata[i] = FALSE;
-
-            if (metadata_type == CREATION_DATE &&
-                query_data->date_order_hash_table)
-            {
-                g_hash_table_destroy (query_data->date_order_hash_table);
-                query_data->date_order_hash_table = NULL;
-            }
-        }
-        else
-        {
-            if (metadata_type == CREATION_DATE)
-            {
-                /* Add the sort order to the order hash table */
-                g_hash_table_insert (query_data->date_order_hash_table,
-                                     g_strdup (file_uri),
-                                     GINT_TO_POINTER (g_hash_table_size (query_data->date_order_hash_table)));
-
-                file_metadata->metadata[metadata_type] =
-                    g_string_new_take (g_date_time_format (creation_datetime, "%F"));
-            }
-            else
-            {
-                if (file_metadata->metadata[metadata_type] != NULL)
-                {
-                    g_warning ("File %s has metadata type number %u being set but it already exists.",
-                               file_uri, metadata_type);
-                    g_string_free (file_metadata->metadata[metadata_type], TRUE);
-                }
-
-                file_metadata->metadata[metadata_type] = g_string_new (current_metadata);
-                g_string_replace (file_metadata->metadata[metadata_type], "/", "_", 0);
+                file_metadata->metadata[type] = g_string_new (tags->values[type]);
+                g_string_replace (file_metadata->metadata[type], "/", "_", 0);
             }
         }
     }
 
-    /* Get next */
-    cursor_next (query_data, cursor);
-}
-
-static void
-batch_rename_dialog_query_callback (GObject      *object,
-                                    GAsyncResult *result,
-                                    gpointer      user_data)
-{
-    TrackerSparqlConnection *connection;
-    TrackerSparqlCursor *cursor;
-    QueryData *query_data;
-    g_autoptr (GError) error = NULL;
-
-    connection = TRACKER_SPARQL_CONNECTION (object);
-    query_data = user_data;
-
-    cursor = tracker_sparql_connection_query_finish (connection,
-                                                     result,
-                                                     &error);
-
-    if (error != NULL)
+    if (query_data->has_metadata[CREATION_DATE])
     {
-        g_warning ("Error on batch rename query for metadata: %s", error->message);
-
-        /* The dialog is being finalized at this point */
-        if (error->code != G_IO_ERROR_CANCELLED)
+        date_order_hash_table = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+        g_ptr_array_sort_values (query_data->tags, compare_tags_by_created);
+        for (guint i = 0; i < query_data->tags->len; i++)
         {
-            nautilus_batch_rename_dialog_query_finished (query_data->dialog,
-                                                         query_data->date_order_hash_table,
-                                                         query_data->selection_metadata,
-                                                         query_data->has_metadata);
-        }
+            FileTags *tags = query_data->tags->pdata[i];
 
-        g_free (query_data);
+            g_hash_table_insert (date_order_hash_table,
+                                 g_strdup (tags->uri), GINT_TO_POINTER (i));
+        }
     }
-    else
-    {
-        cursor_next (query_data, cursor);
-    }
+
+    nautilus_batch_rename_dialog_query_finished (query_data->dialog,
+                                                 date_order_hash_table,
+                                                 selection_metadata,
+                                                 query_data->has_metadata);
 }
 
 void
@@ -815,105 +814,34 @@ check_metadata_for_selection (NautilusBatchRenameDialog *dialog,
                               GList                     *selection,
                               GCancellable              *cancellable)
 {
-    TrackerSparqlConnection *connection;
-    g_autoptr (GString) query = NULL;
-    GList *l;
-    g_autoptr (GError) error = NULL;
-    QueryData *query_data;
-    FileMetadata *file_metadata;
-    g_autoptr (GHashTable) selection_metadata = NULL;
-    guint i;
-    g_autofree gchar *parent_uri = NULL;
-    gchar *file_name_escaped;
+    g_autoptr (GTask) task = g_task_new (NULL, cancellable, read_tags_callback, NULL);
+    QueryData *query_data = g_new0 (QueryData, 1);
 
-    connection = nautilus_localsearch_get_miner_fs_connection (&error);
-    if (!connection)
-    {
-        if (error)
-        {
-            g_warning ("Error on batch rename tracker connection: %s", error->message);
-        }
+    /* The thread uses gexiv2, which is to be initialized from this one. */
+    gexiv2_initialize ();
 
-        return;
-    }
-
-    selection_metadata = g_hash_table_new_full (NULL, NULL,
-                                                (GDestroyNotify) nautilus_file_unref, file_metadata_free);
-
-    query = g_string_new ("SELECT DISTINCT "
-                          "nfo:fileName(?file) "
-                          "nie:contentCreated(?content) "
-                          "nfo:model(nfo:equipment(?content)) "
-                          "nmm:seasonNumber(?content) "
-                          "nmm:episodeNumber(?content) "
-                          "nmm:trackNumber(?content) "
-                          "nmm:artistName(nmm:artist(?content)) "
-                          "nie:title(?content) "
-                          "nie:title(nmm:musicAlbum(?content)) "
-                          "nie:url(?file) "
-                          "WHERE { ?file a nfo:FileDataObject. ?file nie:url ?url. ?content nie:isStoredAs ?file. ");
-
-    parent_uri = nautilus_file_get_parent_uri (NAUTILUS_FILE (selection->data));
-
-    g_string_append_printf (query,
-                            "FILTER(tracker:uri-is-parent(\"%s\", ?url)) ",
-                            parent_uri);
-
-    for (l = selection; l != NULL; l = l->next)
-    {
-        NautilusFile *file = NAUTILUS_FILE (l->data);
-        const char *file_name = nautilus_file_get_name (file);
-        file_name_escaped = tracker_sparql_escape_string (file_name);
-
-        if (l == selection)
-        {
-            g_string_append_printf (query,
-                                    "FILTER (nfo:fileName(?file) IN (\"%s\", ",
-                                    file_name_escaped);
-        }
-        else if (l->next == NULL)
-        {
-            g_string_append_printf (query,
-                                    "\"%s\")) ",
-                                    file_name_escaped);
-        }
-        else
-        {
-            g_string_append_printf (query,
-                                    "\"%s\", ",
-                                    file_name_escaped);
-        }
-
-        file_metadata = g_new0 (FileMetadata, 1);
-        file_metadata->file = file;
-
-        g_hash_table_insert (selection_metadata,
-                             nautilus_file_ref (file), file_metadata);
-
-        g_free (file_name_escaped);
-    }
-
-    g_string_append (query, "} ORDER BY ASC(nie:contentCreated(?content))");
-
-    query_data = g_new (QueryData, 1);
-    query_data->date_order_hash_table = g_hash_table_new_full (g_str_hash,
-                                                               g_str_equal,
-                                                               (GDestroyNotify) g_free,
-                                                               NULL);
     query_data->dialog = dialog;
-    query_data->selection_metadata = g_steal_pointer (&selection_metadata);
-    for (i = 0; i < G_N_ELEMENTS (metadata_tags_constants); i++)
+    query_data->tags = g_ptr_array_new_with_free_func ((GDestroyNotify) file_tags_free);
+    for (guint i = 0; i < G_N_ELEMENTS (query_data->has_metadata); i++)
     {
         query_data->has_metadata[i] = TRUE;
     }
-    query_data->cancellable = cancellable;
 
-    /* Make an asynchronous query to the store */
-    tracker_sparql_connection_query_async (connection,
-                                           query->str,
-                                           cancellable,
-                                           batch_rename_dialog_query_callback,
-                                           query_data);
+    for (GList *l = selection; l != NULL; l = l->next)
+    {
+        NautilusFile *file = NAUTILUS_FILE (l->data);
+        g_autoptr (GFile) location = nautilus_file_get_location (file);
+        FileTags *tags = g_new0 (FileTags, 1);
+
+        tags->uri = nautilus_file_get_uri (file);
+        tags->path = g_file_is_native (location) ? g_file_get_path (location) : NULL;
+        tags->mime_type = g_strdup (nautilus_file_get_mime_type (file));
+        tags->values[ORIGINAL_FILE_NAME] = g_strdup (nautilus_file_get_name (file));
+        g_ptr_array_add (query_data->tags, tags);
+    }
+
+    g_task_set_task_data (task, query_data, (GDestroyNotify) query_data_free);
+    g_task_run_in_thread (task, read_tags_thread_func);
 }
 
 GList *

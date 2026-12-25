@@ -86,6 +86,15 @@ cleared out a minute after startup, but only when the file is certain to be
 gone: a file on a disk that is unplugged, or on a share that is not mounted,
 keeps its tag.
 
+### Details panel
+
+<kbd>F11</kbd>, or *Show Details* in the view menu, opens a panel beside the
+files, in the grid and in the list. It shows a large thumbnail of the selected
+file, its type, size, folder, dates, owner and what you may do with it, and for
+pictures, music and videos also dimensions, camera, duration or artist. With
+nothing selected it describes the open folder. In a narrow window it opens over
+the files.
+
 ### Fast search
 
 When the [BigSearch](https://github.com/biglinux/bigsearch) daemon is
@@ -95,24 +104,27 @@ filesystem. Measured on one machine, searching the same tree:
 | Engine | Median latency |
 |---|---|
 | BigSearch | **0.54 ms** |
-| LocalSearch (Tracker) | 43–200 ms |
 | Directory traversal | seconds |
 
 The location you are searching in, and any type or modification-date filter,
 are pushed into the index rather than applied afterwards. When the search is
 set to look inside files, the daemon does that too, from the same index.
 
+BigSearch is the only index: GNOME's LocalSearch is neither needed nor asked. Where
+it is installed, the package keeps it from starting unless GNOME Music or GNOME
+Photos, which need it, are installed too. Xfce starts it without systemd, and is
+left alone.
+
 A search is as slow as its slowest engine, so when the daemon answers it has
-the search to itself: neither the directory walk nor LocalSearch runs next to
-it. Measured on one home folder, for a single letter typed, LocalSearch took
-11 seconds to answer and the walk matched 66,926 entries; the daemon answers
-in 3 to 80 ms. The other engines only step in where the daemon cannot answer:
+the search to itself. Measured on one home folder, for a single letter typed,
+the directory walk matched 66,926 entries; the daemon answers in 3 to 80 ms.
+The walk only steps in where the daemon cannot answer:
 
 - when it fails, or says it does not index the folder searched, or has not
   finished its first pass over the disk;
-- in the trash, recent files, tag folders and remote locations, when
-  searching the current folder only, and when filtering by access or
-  creation date.
+- in the trash, recent files, tag folders and remote locations;
+- when searching the current folder only, or filtering by access or creation
+  date, unless the search is to look inside files.
 
 Two things the index leaves out are therefore not found below the current
 folder while the daemon is answering: hidden files, and by default whatever a
@@ -247,6 +259,7 @@ Everything GNOME Files binds, plus:
 | Shortcut | Action |
 |---|---|
 | <kbd>F4</kbd> | Show or hide the terminal |
+| <kbd>F11</kbd> | Show or hide the details panel |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>1</kbd> … <kbd>8</kbd> | Apply a colour tag to the selection |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>0</kbd> | Remove the colour tag |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo, including tagging |

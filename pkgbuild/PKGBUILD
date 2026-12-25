@@ -11,7 +11,7 @@ pkgbase=big-nautilus
 pkgname=big-nautilus
 pkgdesc="File manager for BigLinux - GNOME Files with an embedded terminal, colour tags and more"
 pkgver=51.1
-pkgrel=7
+pkgrel=8
 conflicts=('nautilus' 'nautilus-with-terminal')
 provides=("nautilus=${pkgver}")
 replaces=('nautilus' 'nautilus-with-terminal')
@@ -51,7 +51,6 @@ depends=(
   libportal
   libportal-gtk4
   libx11
-  localsearch
   pango
   tinysparql
   vte4
@@ -98,6 +97,9 @@ package() {
   groups=(gnome)
 
   meson install -C build --destdir "$pkgdir"
+
+  install -Dm644 "$pkgbase/pkgbuild/localsearch-3.conf" \
+    "$pkgdir/usr/lib/systemd/user/localsearch-3.service.d/$pkgname.conf"
 
   # An extension built against libnautilus-extension asks for the same
   # soname and gets the copy Files has already loaded. What a build against

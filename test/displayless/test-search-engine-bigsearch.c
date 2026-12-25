@@ -482,6 +482,152 @@ test_one_page_without_a_type (void)
     g_free (pages[1]);
 }
 
+/* A type alone is a search too, also one of everything. */
+static void
+test_lists_a_type_without_words (void)
+{
+    g_autoptr (NautilusQuery) query = query_new_for_type ("", "application/pdf");
+    g_autofree char *hit = hit_json ("needle.pdf", "application/pdf");
+    g_autofree char *answer = g_strdup_printf ("{\"kind\":\"query\",\"hits\":[%s]}", hit);
+    Collector c;
+
+    nautilus_query_set_location (query, NULL);
+    /* The test folder itself may be inside a hidden one. */
+    nautilus_query_set_show_hidden_files (query, TRUE);
+    daemon_start (DAEMON_ANSWERS, answer);
+
+    g_assert_false (provider_search (query, &c));
+    g_assert_true (collector_has (&c, "needle.pdf"));
+    g_assert_nonnull (strstr (last_request, "\"mode\":\"list\""));
+
+    collector_clear (&c);
+    daemon_stop (FALSE);
+}
+
+static void
+test_last_day_counts_whole (void)
+{
+    g_autoptr (NautilusQuery) query = query_new ("needle");
+    g_autoptr (GDateTime) first = g_date_time_new_local (2026, 3, 1, 0, 0, 0);
+    g_autoptr (GDateTime) after = g_date_time_new_local (2026, 3, 6, 0, 0, 0);
+    g_autoptr (GPtrArray) range = g_ptr_array_new_with_free_func ((GDestroyNotify) g_date_time_unref);
+    g_autofree char *expected = g_strdup_printf ("\"mtime\":[%" G_GINT64_FORMAT ",%" G_GINT64_FORMAT "]",
+                                                 g_date_time_to_unix (first),
+                                                 g_date_time_to_unix (after) - 1);
+    Collector c;
+
+    g_ptr_array_add (range, g_date_time_ref (first));
+    g_ptr_array_add (range, g_date_time_new_local (2026, 3, 5, 0, 0, 0));
+    nautilus_query_set_search_type (query, NAUTILUS_SEARCH_TIME_TYPE_LAST_MODIFIED);
+    nautilus_query_set_date_range (query, range);
+    daemon_start (DAEMON_ANSWERS, "{\"kind\":\"query\",\"hits\":[]}");
+
+    provider_search (query, &c);
+    g_assert_nonnull (strstr (last_request, expected));
+
+    collector_clear (&c);
+    daemon_stop (FALSE);
+}
+
+/* The index has no access time, so the files are asked. */
+static void
+test_checks_the_access_time_itself (void)
+{
+    const char * const names[] = { "needle.txt", NULL };
+    g_autofree char *answer = answer_with_paths (names);
+    g_autoptr (GDateTime) now = g_date_time_new_now_local ();
+
+    daemon_start (DAEMON_ANSWERS, answer);
+
+    for (guint i = 0; i < 2; i++)
+    {
+        /* Up to today, then up to a year ago. */
+        g_autoptr (NautilusQuery) query = query_new ("needle");
+        g_autoptr (GPtrArray) range = g_ptr_array_new_with_free_func ((GDestroyNotify) g_date_time_unref);
+        Collector c;
+
+        g_ptr_array_add (range, g_date_time_add_years (now, -2));
+        g_ptr_array_add (range, g_date_time_add_years (now, -(int) i));
+        nautilus_query_set_location (query, NULL);
+        /* The test folder itself may be inside a hidden one. */
+        nautilus_query_set_show_hidden_files (query, TRUE);
+        nautilus_query_set_search_type (query, NAUTILUS_SEARCH_TIME_TYPE_LAST_ACCESS);
+        nautilus_query_set_date_range (query, range);
+
+        g_assert_false (provider_search (query, &c));
+        g_assert_cmpuint (g_list_length (c.uris), ==, 1 - i);
+        g_assert_null (strstr (last_request, "\"mtime\""));
+        collector_clear (&c);
+    }
+
+    daemon_stop (FALSE);
+}
+
+/* Whether the file fits is only known here, so no page is left unread. */
+static void
+test_reads_every_page_for_a_file_time (void)
+{
+    g_autoptr (NautilusQuery) query = query_new ("");
+    g_autoptr (GPtrArray) range = g_ptr_array_new_with_free_func ((GDestroyNotify) g_date_time_unref);
+    g_autoptr (GDateTime) now = g_date_time_new_now_local ();
+    const char *pages[21] = { NULL };
+    Collector c;
+
+    for (guint i = 0; i < G_N_ELEMENTS (pages) - 1; i++)
+    {
+        pages[i] = "";
+    }
+    g_ptr_array_add (range, g_date_time_add_years (now, -1));
+    g_ptr_array_add (range, g_date_time_ref (now));
+    nautilus_query_set_location (query, NULL);
+    nautilus_query_set_search_type (query, NAUTILUS_SEARCH_TIME_TYPE_CREATED);
+    nautilus_query_set_date_range (query, range);
+
+    daemon_pages = (char **) pages;
+    daemon_start (DAEMON_PAGES, NULL);
+    provider_search (query, &c);
+    g_assert_cmpuint (n_requests, ==, G_N_ELEMENTS (pages) - 1);
+
+    collector_clear (&c);
+    daemon_stop (FALSE);
+    daemon_pages = NULL;
+}
+
+static void
+on_covers (GObject      *object,
+           GAsyncResult *result,
+           gpointer      user_data)
+{
+    g_autoptr (GError) error = NULL;
+    int *covers = user_data;
+
+    *covers = nautilus_search_engine_bigsearch_covers_finish (result, &error);
+    g_assert_no_error (error);
+}
+
+static void
+test_tells_what_it_covers (void)
+{
+    const char * const roots[] = { NULL, "/somewhere/else" };
+    g_autoptr (GFile) location = g_file_new_for_path (scope_dir);
+
+    daemon_start (DAEMON_ANSWERS, "{}");
+    for (guint i = 0; i < G_N_ELEMENTS (roots); i++)
+    {
+        int covers = -1;
+
+        daemon_root = (char *) roots[i];
+        nautilus_search_engine_bigsearch_covers_async (location, NULL, on_covers, &covers);
+        while (covers == -1)
+        {
+            g_main_context_iteration (NULL, TRUE);
+        }
+        g_assert_cmpint (covers, ==, i == 0);
+    }
+    daemon_root = NULL;
+    daemon_stop (FALSE);
+}
+
 static void
 test_declines_what_the_index_lacks (void)
 {
@@ -1151,6 +1297,11 @@ main (int   argc,
     g_test_add_func ("/bigsearch/hidden-files-are-left-out", test_hidden_files_are_left_out);
     g_test_add_func ("/bigsearch/follows-pages-for-a-type", test_follows_pages_for_a_type);
     g_test_add_func ("/bigsearch/one-page-without-a-type", test_one_page_without_a_type);
+    g_test_add_func ("/bigsearch/lists-a-type-without-words", test_lists_a_type_without_words);
+    g_test_add_func ("/bigsearch/last-day-counts-whole", test_last_day_counts_whole);
+    g_test_add_func ("/bigsearch/checks-the-access-time-itself", test_checks_the_access_time_itself);
+    g_test_add_func ("/bigsearch/reads-every-page-for-a-file-time", test_reads_every_page_for_a_file_time);
+    g_test_add_func ("/bigsearch/tells-what-it-covers", test_tells_what_it_covers);
     g_test_add_func ("/bigsearch/declines-what-the-index-lacks", test_declines_what_the_index_lacks);
     g_test_add_func ("/bigsearch/unusable-answers-ask-for-fallback", test_unusable_answers_ask_for_fallback);
     g_test_add_func ("/bigsearch/empty-answer-is-trusted-where-the-index-reaches",

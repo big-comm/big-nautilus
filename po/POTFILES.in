@@ -87,6 +87,7 @@ src/resources/ui/nautilus-column-chooser.blp
 src/resources/ui/nautilus-compress-dialog.blp
 src/resources/ui/nautilus-date-entry-row.blp
 src/resources/ui/nautilus-date-range-dialog.blp
+src/resources/ui/nautilus-details-panel.blp
 src/resources/ui/nautilus-file-chooser.blp
 src/resources/ui/nautilus-file-conflict-dialog.blp
 src/resources/ui/nautilus-file-properties-change-permissions.blp
