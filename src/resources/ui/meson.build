@@ -7,6 +7,7 @@ blueprint_names = [
   'nautilus-compress-dialog',
   'nautilus-date-entry-row',
   'nautilus-date-range-dialog',
+  'nautilus-details-panel',
   'nautilus-file-chooser',
   'nautilus-file-conflict-dialog',
   'nautilus-file-properties-change-permissions',

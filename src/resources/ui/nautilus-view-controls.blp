@@ -29,6 +29,12 @@ menu view_menu {
       action: "view.show-hidden-files";
       accel: "<control>h";
     }
+
+    item {
+      label: _("Show Details");
+      action: "win.show-details";
+      hidden-when: "action-missing";
+    }
   }
 
   section {

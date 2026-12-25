@@ -86,6 +86,15 @@ cleared out a minute after startup, but only when the file is certain to be
 gone: a file on a disk that is unplugged, or on a share that is not mounted,
 keeps its tag.
 
+### Details panel
+
+<kbd>F11</kbd>, or *Show Details* in the view menu, opens a panel beside the
+files, in the grid and in the list. It shows a large thumbnail of the selected
+file, its type, size, folder, dates, owner and what you may do with it, and for
+pictures, music and videos also dimensions, camera, duration or artist. With
+nothing selected it describes the open folder. In a narrow window it opens over
+the files.
+
 ### Fast search
 
 When the [BigSearch](https://github.com/biglinux/bigsearch) daemon is
@@ -249,6 +258,7 @@ Everything GNOME Files binds, plus:
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>0</kbd> | Remove the colour tag |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Undo, including tagging |
 
+| <kbd>F11</kbd> | Show or hide the details panel |
 ---
 
 ## Relationship to GNOME Files

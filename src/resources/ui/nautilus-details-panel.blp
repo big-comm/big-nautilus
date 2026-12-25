@@ -1,0 +1,148 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $NautilusDetailsPanel: Adw.Bin {
+  child: ScrolledWindow {
+    hscrollbar-policy: never;
+
+    child: Box {
+      orientation: vertical;
+      spacing: 18;
+      margin-top: 18;
+      margin-bottom: 18;
+      margin-start: 12;
+      margin-end: 12;
+
+      Adw.Bin {
+        /* The room a square picture takes, so that nothing below it moves. */
+        height-request: 192;
+
+        child: $NautilusImage thumbnail {
+          halign: center;
+          valign: center;
+          size: 192;
+          accessible-role: presentation;
+        };
+      }
+
+      Label name_label {
+        justify: center;
+        wrap: true;
+        wrap-mode: word_char;
+        lines: 4;
+        ellipsize: middle;
+
+        styles [
+          "title-4",
+        ]
+      }
+
+      Adw.PreferencesGroup facts_group {
+        Adw.ActionRow type_row {
+          title: _("Type");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow size_row {
+          title: _("Size");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+            "numeric",
+          ]
+        }
+
+        Adw.ActionRow parent_row {
+          title: _("Parent folder");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow modified_row {
+          title: _("Modified");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+            "numeric",
+          ]
+        }
+
+        Adw.ActionRow created_row {
+          title: _("Created");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+            "numeric",
+          ]
+        }
+
+        Adw.ActionRow accessed_row {
+          title: _("Accessed");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+            "numeric",
+          ]
+        }
+
+        Adw.ActionRow owner_row {
+          title: _("Owner");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow permissions_row {
+          title: _("Permissions");
+          activatable: false;
+          selectable: false;
+          subtitle-selectable: true;
+          use-markup: false;
+
+          styles [
+            "property",
+          ]
+        }
+      }
+
+      Box extensions_box {
+        orientation: vertical;
+        spacing: 18;
+      }
+    };
+  };
+}

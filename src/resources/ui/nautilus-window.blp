@@ -197,14 +197,28 @@ template $NautilusWindow: Adw.ApplicationWindow {
               view: tab_view;
             }
 
-            content: Adw.TabView tab_view {
-              menu-model: tab_menu_model;
-              close-page => $tab_view_close_page_cb();
-              setup-menu => $tab_view_setup_menu_cb();
-              notify::selected-page => $tab_view_notify_selected_page_cb();
-              create-window => $tab_view_create_window_cb();
-              page-attached => $tab_view_page_attached_cb();
-              page-detached => $tab_view_page_detached_cb();
+            content: Adw.OverlaySplitView details_split_view {
+              enable-show-gesture: false;
+              enable-hide-gesture: false;
+              max-sidebar-width: 320;
+              min-sidebar-width: 260;
+              pin-sidebar: true;
+              show-sidebar: false;
+              sidebar-position: end;
+
+              sidebar: $NautilusDetailsPanel {
+                window-slot: bind template.active-slot;
+              };
+
+              content: Adw.TabView tab_view {
+                menu-model: tab_menu_model;
+                close-page => $tab_view_close_page_cb();
+                setup-menu => $tab_view_setup_menu_cb();
+                notify::selected-page => $tab_view_notify_selected_page_cb();
+                create-window => $tab_view_create_window_cb();
+                page-attached => $tab_view_page_attached_cb();
+                page-detached => $tab_view_page_detached_cb();
+              };
             };
 
             [bottom]
@@ -238,10 +252,21 @@ template $NautilusWindow: Adw.ApplicationWindow {
     };
   }
 
+  /* The file list needs the room of the details panel before that of the
+   * sidebar. Only the last breakpoint that matches is applied. */
+  Adw.Breakpoint {
+    condition ("max-width: 800sp")
+
+    setters {
+      details_split_view.collapsed: true;
+    }
+  }
+
   Adw.Breakpoint {
     condition ("max-width: 682sp")
 
     setters {
+      details_split_view.collapsed: true;
       split_view.collapsed: true;
       split_view.enable-show-gesture: true;
       split_view.enable-hide-gesture: true;
